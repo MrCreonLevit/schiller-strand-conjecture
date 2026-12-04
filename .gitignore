@@ -1,0 +1,44 @@
+# Python environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Compiled C++17 / OpenMP shared libraries & objects
+cpp/*.so
+cpp/*.dylib
+cpp/*.dll
+*.o
+*.a
+
+# Large simulation binary arrays, intermediate checkpoints, and logs
+results/*.npz
+results/phase2_checkpoints/
+results/*.log
+*.log
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
