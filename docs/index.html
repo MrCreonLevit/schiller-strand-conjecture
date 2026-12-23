@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dirac Belt Trick — Schiller's 3-Strand Chiral Electron</title>
+  <meta name="description" content="Studio-lit 3D Blender Cycles PBR animations of Christoph Schiller's 3-strand, 6-tether chiral electron undergoing the SU(2) Dirac belt trick (stationary 720° loop & propagating 2×720° de Broglie phase coupling).">
+  <style>
+    :root {
+      --bg-deep: #070b12;
+      --bg-mid: #0c1320;
+      --card-bg: rgba(14, 21, 35, 0.88);
+      --card-border: rgba(118, 160, 228, 0.18);
+      --card-border-hover: rgba(118, 160, 228, 0.38);
+      --text-primary: #eef4ff;
+      --text-secondary: #a8bbd8;
+      --text-muted: #768bad;
+      --cobalt: #3b82f6;
+      --amber: #f59e0b;
+      --coral: #ef4444;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(1200px 620px at 15% -5%, rgba(37, 99, 235, 0.16), transparent 60%),
+        radial-gradient(1000px 540px at 85% 5%, rgba(34, 211, 238, 0.10), transparent 58%),
+        linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: #7cc4ff;
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+    a:hover { color: #b5e0ff; text-decoration: underline; }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 36px 24px 72px;
+    }
+
+    /* Header / Hero */
+    .hero {
+      padding: 28px 32px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(16, 25, 42, 0.92), rgba(10, 15, 26, 0.94));
+      border: 1px solid var(--card-border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      margin-bottom: 32px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: rgba(30, 46, 74, 0.72);
+      border: 1px solid rgba(118, 160, 228, 0.22);
+      color: #d7e6ff;
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-cobalt { background: var(--cobalt); }
+    .dot-amber { background: var(--amber); }
+    .dot-coral { background: var(--coral); }
+    .dot-cyan { background: var(--cyan); }
+    .dot-emerald { background: var(--emerald); }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.2;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-sub {
+      margin: 0 0 22px;
+      color: var(--text-secondary);
+      font-size: 1.02rem;
+      max-width: 900px;
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid rgba(124, 172, 248, 0.28);
+      background: rgba(24, 38, 62, 0.85);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover {
+      text-decoration: none;
+      border-color: rgba(124, 172, 248, 0.6);
+      background: rgba(34, 52, 84, 0.95);
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: rgba(147, 197, 253, 0.45);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    /* Video Showcase Grid */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(510px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 600px) {
+      .video-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+      transition: border-color 0.18s ease;
+    }
+    .card:hover { border-color: var(--card-border-hover); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0 0 4px;
+      font-size: 1.22rem;
+      font-weight: 700;
+    }
+
+    .card-kicker {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #05080e;
+      border: 1px solid rgba(118, 160, 228, 0.20);
+      margin-bottom: 14px;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    .player-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .speed-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .pill-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(118, 160, 228, 0.22);
+      background: rgba(19, 29, 48, 0.9);
+      color: var(--text-secondary);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .pill-btn.active, .pill-btn:hover {
+      border-color: var(--cyan);
+      color: var(--text-primary);
+      background: rgba(34, 211, 238, 0.14);
+    }
+
+    .card-desc {
+      margin: 0 0 16px;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .metric {
+      background: rgba(8, 13, 24, 0.85);
+      border: 1px solid rgba(118, 160, 228, 0.14);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    /* Section Headings */
+    .section-title {
+      margin: 36px 0 14px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .section-lead {
+      margin: 0 0 18px;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+    }
+
+    /* Math & Verification Panel */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .formula-box {
+      background: rgba(7, 11, 20, 0.92);
+      border: 1px solid rgba(118, 160, 228, 0.18);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: #cfe3ff;
+      overflow-x: auto;
+      margin: 12px 0;
+      line-height: 1.55;
+      white-space: pre;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(118, 160, 228, 0.14);
+      text-align: left;
+    }
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    td.mono { font-family: var(--mono); color: #dceaff; }
+    td.pass { font-family: var(--mono); color: var(--emerald); font-weight: 700; }
+
+    /* Contact Sheets */
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 560px) {
+      .sheet-grid { grid-template-columns: 1fr; }
+    }
+
+    .sheet-thumb {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(118, 160, 228, 0.22);
+      cursor: zoom-in;
+      display: block;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .sheet-thumb:hover {
+      transform: scale(1.01);
+      border-color: rgba(124, 196, 255, 0.55);
+    }
+
+    .sheet-caption {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 14, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1000;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      position: relative;
+      max-width: 96vw;
+      max-height: 92vh;
+    }
+    .lightbox-inner img {
+      max-width: 100%;
+      max-height: 86vh;
+      border-radius: 12px;
+      border: 1px solid rgba(124, 172, 248, 0.35);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
+      display: block;
+    }
+    .lightbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .strand-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(118, 160, 228, 0.14);
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="badge-row">
+        <span class="badge"><span class="dot dot-cobalt"></span><span class="dot dot-amber"></span><span class="dot dot-coral"></span> 3-Strand Chiral Electron (|Δ(−1)| = 3)</span>
+        <span class="badge"><span class="dot dot-cyan"></span> SU(2) Spin-1/2 · 4π Belt-Trick Homotopy</span>
+        <span class="badge"><span class="dot dot-emerald"></span> 300-Frame C++ Collision-Free Verified</span>
+      </div>
+      <h1>Dirac Belt Trick: Chiral 3-Strand Electron Animations</h1>
+      <p class="hero-sub">
+        Physically based Blender Cycles 3D visualizations of Christoph Schiller's 3-strand, 6-tether octahedral electron tangle
+        undergoing continuous SU(2) spin-1/2 rotation without self-intersection—both as a stationary 720° (4π) seamless loop and
+        coupled to forward spatial propagation with its trailing de Broglie spinor phase wave.
+      </p>
+      <div class="nav-actions">
+        <a class="btn btn-primary" href="https://github.com/MrCreonLevit/schiller-strand-conjecture">GitHub Repository</a>
+        <a class="btn" href="https://github.com/MrCreonLevit/schiller-strand-conjecture/blob/main/report/schiller-strand-alpha-report.pdf">Technical Report (PDF)</a>
+        <a class="btn" href="https://github.com/MrCreonLevit/schiller-strand-conjecture/blob/main/METHODOLOGY.md">Methodology</a>
+        <a class="btn" href="https://github.com/MrCreonLevit/schiller-strand-conjecture/blob/main/scripts/render_belt_trick.py">Blender Render Script</a>
+      </div>
+      <div class="strand-legend">
+        <span class="legend-item"><span class="dot dot-cobalt"></span> Strand 1 (−x → +x tether pair)</span>
+        <span class="legend-item"><span class="dot dot-amber"></span> Strand 2 (−y → +y tether pair)</span>
+        <span class="legend-item"><span class="dot dot-coral"></span> Strand 3 (−z → +z tether pair)</span>
+        <span class="legend-item"><span class="dot dot-cyan"></span> Trailing de Broglie wave &amp; Feynman phase arrow</span>
+      </div>
+    </header>
+
+    <section class="video-grid">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-kicker">Animation 1 · Stationary Spin-1/2</div>
+            <h2 class="card-title">Full 720° (4π) Seamless Belt-Trick Loop</h2>
+          </div>
+        </div>
+        <div class="video-wrap">
+          <video id="vid-stat" controls autoplay loop muted playsinline preload="metadata" poster="./media/belt-trick/preview-stationary.png">
+            <source src="./media/belt-trick/electron-belt-trick-stationary.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="player-bar">
+          <div class="speed-group" data-target="vid-stat">
+            <span>Speed:</span>
+            <button class="pill-btn" data-rate="0.5">0.5×</button>
+            <button class="pill-btn active" data-rate="1">1×</button>
+            <button class="pill-btn" data-rate="1.5">1.5×</button>
+          </div>
+          <a class="pill-btn" href="./media/belt-trick/electron-belt-trick-stationary.mp4" download>Download MP4 (720p)</a>
+        </div>
+        <p class="card-desc">
+          The chiral 3-crossing electron core (C₃ axis n̂ = (1,1,1)/√3 vertical) rotates rigidly by 4π while its 6 octahedral tethers remain pinned to the boundary sphere (R = 14.0). During the first 360° (spinor +1 → −1), the tethers wind around the core; during the second 360° (spinor −1 → +1), the radial-shell homotopy sweeps the tethers back into the exact initial configuration.
+        </p>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Min Inter-Strand / d</div>
+            <div class="metric-val">1.7039×</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Min Non-Adj Intra / d</div>
+            <div class="metric-val">2.2858×</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Min R_curv / d</div>
+            <div class="metric-val">0.9005×</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-kicker">Animation 2 · Propagating Electron</div>
+            <h2 class="card-title">2 × 720° (8π) Rotation + Forward Translation</h2>
+          </div>
+        </div>
+        <div class="video-wrap">
+          <video id="vid-prop" controls autoplay loop muted playsinline preload="metadata" poster="./media/belt-trick/preview-propagating.png">
+            <source src="./media/belt-trick/electron-belt-trick-propagating.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="player-bar">
+          <div class="speed-group" data-target="vid-prop">
+            <span>Speed:</span>
+            <button class="pill-btn" data-rate="0.5">0.5×</button>
+            <button class="pill-btn active" data-rate="1">1×</button>
+            <button class="pill-btn" data-rate="1.5">1.5×</button>
+          </div>
+          <a class="pill-btn" href="./media/belt-trick/electron-belt-trick-propagating.mp4" download>Download MP4 (720p)</a>
+        </div>
+        <p class="card-desc">
+          Couples two complete 720° belt-trick cycles (8π = 1440° core rotation) to smooth +x translation (Δx = 15.0) inside a fixed distant octahedral lab frame (R_lab = 26.0). Each 4π topological belt-trick cycle advances the spinor quantum phase φ = θ/2 by 2π, tracing two complete de Broglie wavelengths along the foreground phase rail.
+        </p>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Min Inter-Strand / d</div>
+            <div class="metric-val">1.4403×</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Min Non-Adj Intra / d</div>
+            <div class="metric-val">2.0876×</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Min R_curv / d</div>
+            <div class="metric-val">0.6036×</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <h2 class="section-title">Exact Topology &amp; Collision-Free Homotopy</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3 style="margin-top:0;">Concentric-Shell SU(2) Diffeomorphism</h3>
+        <p class="card-desc">
+          Starting from the tightened, C₃-symmetrized chiral electron tangle generated by <code>strand_sim.tangles.init_electron</code> and <code>strand_sim.tighten.tighten_tangle</code> (Alexander determinant <code>|Δ(−1)| = 3</code>, three negative crossings), every concentric radial shell <code>r_core ≤ r ≤ R_outer</code> is rotated rigidly by the unit quaternion <code>q(s, t) = w + m·m̂ + n·n̂</code>:
+        </p>
+        <div class="formula-box">s = smoothstep((r − r_core) / (R_outer − r_core))
+α = (π / 2)·s,   φ = 2π·t   (or 4π·t for 2 cycles)
+w = 1 − cos²(α)·(1 − cos φ)
+m = sin(α)·cos(α)·(1 − cos φ)
+n = cos(α)·sin(φ)</div>
+        <p class="card-desc" style="margin-bottom:0;">
+          For propagation, <code>q(s, 2t)</code> inside <code>R_shell = 10.0</code> is composed with a smooth lab-frame translation diffeomorphism <code>y′ = y + (1 − smoothstep((‖y‖ − R_shell)/(R_lab − R_shell)))·c(t)</code> whose Jacobian determinant satisfies <code>det J &gt; 0</code> everywhere while keeping all 6 outer anchor pins strictly fixed.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">300-Frame C++ Verification Summary</h3>
+        <p class="card-desc">
+          Exact segment–segment centerline separation computed via <code>pairwise_distance_matrix_cpp</code> across every rendered CubicSpline frame (required: <code>min_sep / d ≥ 1.05</code>):
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Stationary</th>
+              <th>Propagating</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Frames / FPS / Res</td>
+              <td class="mono">300 / 30 / 720p</td>
+              <td class="mono">300 / 30 / 720p</td>
+            </tr>
+            <tr>
+              <td>Tube diameter <code>d</code></td>
+              <td class="mono">0.88 (32 radial)</td>
+              <td class="mono">0.85 (32 radial)</td>
+            </tr>
+            <tr>
+              <td>Min inter-strand / <code>d</code></td>
+              <td class="pass">1.7039 (f=171)</td>
+              <td class="pass">1.4403 (f=290)</td>
+            </tr>
+            <tr>
+              <td>Min intra-strand / <code>d</code></td>
+              <td class="pass">2.2858</td>
+              <td class="pass">2.0876</td>
+            </tr>
+            <tr>
+              <td>Min <code>R_curv / d</code></td>
+              <td class="pass">0.9005 (&gt; 0.5)</td>
+              <td class="pass">0.6036 (&gt; 0.5)</td>
+            </tr>
+            <tr>
+              <td>Self-intersections</td>
+              <td class="pass">0 / 300 frames</td>
+              <td class="pass">0 / 300 frames</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 class="section-title">Keyframe Contact Sheets (Click to Enlarge)</h2>
+    <p class="section-lead">
+      Six-panel 2×3 contact sheets captured directly from the rendered 1280×720 Cycles frames. Click either sheet to inspect crossings, shading, and HUD readouts at full resolution.
+    </p>
+    <section class="sheet-grid">
+      <div class="card">
+        <img class="sheet-thumb" src="./media/belt-trick/preview-stationary.png" alt="Stationary belt trick 2x3 contact sheet at 0, 120, 240, 360, 480, 600 degrees" data-caption="Stationary 720° Belt Trick — Keyframes at θ = 0°, 120°, 240°, 360°, 480°, 600°">
+        <div class="sheet-caption">
+          <span>Stationary: θ = 0°, 120°, 240°, 360°, 480°, 600°</span>
+          <a href="./media/belt-trick/preview-stationary.png" target="_blank" rel="noopener">Open PNG</a>
+        </div>
+      </div>
+      <div class="card">
+        <img class="sheet-thumb" src="./media/belt-trick/preview-propagating.png" alt="Propagating belt trick 2x3 contact sheet spanning 2x720 degree translation" data-caption="Propagating Electron — 2 × 720° (8π) Belt Trick Coupled to +x Translation">
+        <div class="sheet-caption">
+          <span>Propagating: 0° → 1440° across +x translation</span>
+          <a href="./media/belt-trick/preview-propagating.png" target="_blank" rel="noopener">Open PNG</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Reproduce Locally</h3>
+      <p class="card-desc">
+        With Blender (≥ 4.0), <code>ffmpeg</code>, and the C++17 <code>libstrand_sim.so</code> kernel built, regenerate both verified animations, contact sheets, and GIF previews using:
+      </p>
+      <div class="formula-box">bash cpp/build.sh
+python3 scripts/render_belt_trick.py --mode all --quality production</div>
+      <p class="card-desc" style="margin-bottom:0;">
+        For geometry and C++ clearance verification without Blender installed, run <code>python3 scripts/render_belt_trick.py --mode all --verify-only</code>.
+      </p>
+    </div>
+
+    <footer>
+      <span>Repository: <a href="https://github.com/MrCreonLevit/schiller-strand-conjecture">MrCreonLevit/schiller-strand-conjecture</a></span>
+      <span>Rendered with Blender 4.0.2 Cycles PBR · 1280×720 @ 30 fps H.264</span>
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="Expanded contact sheet">
+      <div class="lightbox-bar">
+        <span id="lightbox-cap"></span>
+        <button class="pill-btn" id="lightbox-close">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.speed-group').forEach(group => {
+      const video = document.getElementById(group.dataset.target);
+      group.querySelectorAll('button[data-rate]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          video.playbackRate = parseFloat(btn.dataset.rate);
+          group.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+    });
+
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-cap');
+    const lbClose = document.getElementById('lightbox-close');
+
+    document.querySelectorAll('.sheet-thumb').forEach(img => {
+      img.addEventListener('click', () => {
+        lbImg.src = img.src;
+        lbCap.textContent = img.dataset.caption || img.alt;
+        lb.classList.add('open');
+        lb.setAttribute('aria-hidden', 'false');
+      });
+    });
+
+    const closeLb = () => {
+      lb.classList.remove('open');
+      lb.setAttribute('aria-hidden', 'true');
+    };
+    lbClose.addEventListener('click', closeLb);
+    lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+  </script>
+</body>
+</html>

@@ -20,6 +20,30 @@ Rather than introducing adjustable parameters to fit $\alpha^{-1} \approx 137.03
 
 ---
 
+## 3D Animations: Electron Dirac Belt Trick
+
+**[Interactive HTML5 Video Showcase (GitHub Pages)](https://mrcreonlevit.github.io/schiller-strand-conjecture/)**
+
+Studio-lit Blender 4.0 Cycles PBR visualizations of Schiller's tightened, $C_3$-symmetrized 3-strand, 6-tether chiral electron ($|\Delta(-1)| = 3$, crossing signs $[-1,-1,-1]$) undergoing continuous $\mathrm{SU}(2)$ spin-$1/2$ belt-trick homotopy with strictly zero self-intersection:
+
+| Stationary Spin-$1/2$ Electron ($720^\circ / 4\pi$ Seamless Loop) | Propagating Electron ($2 \times 720^\circ / 8\pi$ + Translation & de Broglie Phase) |
+| :---: | :---: |
+| ![Stationary Electron Belt Trick](docs/media/belt-trick/electron-belt-trick-stationary-preview.gif) | ![Propagating Electron Belt Trick](docs/media/belt-trick/electron-belt-trick-propagating-preview.gif) |
+| [Full 720p MP4](docs/media/belt-trick/electron-belt-trick-stationary.mp4) · [2×3 Contact Sheet (0°–600°)](docs/media/belt-trick/preview-stationary.png) | [Full 720p MP4](docs/media/belt-trick/electron-belt-trick-propagating.mp4) · [2×3 Contact Sheet](docs/media/belt-trick/preview-propagating.png) |
+
+- **Collision-Free Homotopy & Numerical Verification (All 300 Rendered Frames):** Using `strand_sim`'s exact C++ segment–segment centerline check (`pairwise_distance_matrix_cpp`) on `CubicSpline`-interpolated centerlines (32 radial tube segments):
+  - **Stationary ($d = 0.88$, $R = 14.0$):** $\min s_{\text{inter}} / d = \mathbf{1.7039}$ (worst at frame 171), $\min s_{\text{intra, non-adj}} / d = \mathbf{2.2858}$, $\min R_{\text{curv}} / d = \mathbf{0.9005} > 0.5$.
+  - **Propagating ($d = 0.85$, $R_{\text{lab}} = 26.0$, $\Delta x = 15.0$):** $\min s_{\text{inter}} / d = \mathbf{1.4403}$ (worst at frame 290), $\min s_{\text{intra, non-adj}} / d = \mathbf{2.0876}$, $\min R_{\text{curv}} / d = \mathbf{0.6036} > 0.5$.
+- **Reproduce:** With `blender` ($\ge 4.0$), `ffmpeg`, and `cpp/libstrand_sim.so` built, run:
+
+```bash
+python3 scripts/render_belt_trick.py --mode all --quality production
+# Or run geometry + exact C++ clearance checks without Blender:
+python3 scripts/render_belt_trick.py --mode all --verify-only
+```
+
+---
+
 ## Executive Summary of Findings
 
 | Tested Claim / Assumption | Model Prediction | Empirical Analytical & 3D Hard-Tube Result | Outcome |
@@ -113,7 +137,18 @@ Both scripts support `--plots-only` (when full `.npz` arrays are present in `res
 │   └── phase2_plotting.py                 # Publication figure generator (Figures 5-6)
 ├── scripts/
 │   ├── run_phase1.py                      # End-to-end deterministic CLI for primary sweeps, clasp, & Lorentz
-│   └── run_phase2.py                      # End-to-end deterministic CLI for tight-tangle & universality
+│   ├── run_phase2.py                      # End-to-end deterministic CLI for tight-tangle & universality
+│   └── render_belt_trick.py               # Reproducible Blender Cycles belt-trick renderer & C++ verifier
+├── docs/                                  # GitHub Pages (/docs) HTML5 showcase & shared animation media
+│   ├── .nojekyll
+│   ├── index.html                         # Dark-studio HTML5 video page & clearance verification summary
+│   └── media/belt-trick/
+│       ├── electron-belt-trick-stationary.mp4
+│       ├── electron-belt-trick-propagating.mp4
+│       ├── electron-belt-trick-stationary-preview.gif
+│       ├── electron-belt-trick-propagating-preview.gif
+│       ├── preview-stationary.png
+│       └── preview-propagating.png
 ├── tests/
 │   ├── test_analytical.py                 # Tier 1: Exact 2021, 2022, 2026, de Vries, and 1-loop QED tests
 │   ├── test_geometry.py                   # Tier 2: Segment distance, CCD tunneling, curvature, linking parity
