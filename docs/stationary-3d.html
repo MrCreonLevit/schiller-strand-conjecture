@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive 3D Viewer — Stationary 4π Electron Belt Trick</title>
+  <meta name="description" content="Interactive studio-lit Three.js WebGL PBR viewer of Christoph Schiller's 3-strand, 6-tether chiral electron undergoing the SU(2) 4π (720°) Dirac belt trick with zero self-intersection.">
+  <style>
+    :root {
+      --bg: #060a12;
+      --glass: rgba(11, 17, 29, 0.78);
+      --glass-strong: rgba(12, 19, 34, 0.90);
+      --border: rgba(120, 165, 232, 0.22);
+      --border-hi: rgba(120, 185, 255, 0.55);
+      --text: #eef4ff;
+      --muted: #8ea5c8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #f59e0b;
+      --coral: #f87171;
+      --cobalt: #3b82f6;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .glass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+    a.glass-pill:hover {
+      border-color: var(--border-hi);
+      background: var(--glass-strong);
+      transform: translateY(-1px);
+    }
+
+    .title-pill {
+      display: flex;
+      flex-direction: column;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .title-main {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .title-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .badge-cpp {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(10, 28, 26, 0.82);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #a7f3d0;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    }
+    .dot-ok {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    /* Live Spin-1/2 Phase HUD */
+    .phase-hud {
+      position: fixed;
+      top: 74px;
+      right: 16px;
+      width: 288px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42);
+      z-index: 20;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-kicker {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .hud-angle {
+      font-family: var(--mono);
+      font-size: 1.45rem;
+      font-weight: 750;
+      line-height: 1.15;
+    }
+
+    .hud-rad {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .hud-spinor-bar {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(120, 165, 232, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.80rem;
+    }
+
+    .spinor-chip {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.15);
+      color: #a7f3d0;
+    }
+    .spinor-chip.neg {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
+
+    .hud-hint {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* Collapsible Control Dock */
+    .dock {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      width: min(492px, calc(100vw - 32px));
+      border-radius: 14px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52);
+      z-index: 25;
+      overflow: hidden;
+    }
+
+    .dock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(120, 165, 232, 0.14);
+    }
+    .dock.collapsed .dock-header {
+      border-bottom: none;
+    }
+    .dock.collapsed .dock-body {
+      display: none;
+    }
+
+    .dock-title {
+      font-size: 0.80rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #cfe0ff;
+    }
+
+    .dock-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .scrubber-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .scrubber-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #f59e0b 50%, #10b981 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(120, 165, 232, 0.24);
+      background: rgba(24, 36, 58, 0.85);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .btn:hover {
+      border-color: var(--border-hi);
+      background: rgba(34, 52, 82, 0.95);
+    }
+    .btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.18);
+      color: #e0fbff;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: rgba(147, 197, 253, 0.5);
+    }
+    .btn-mono {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+
+    .section-lbl {
+      font-size: 0.70rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .strands-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .strand-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(120, 165, 232, 0.22);
+      background: rgba(17, 27, 45, 0.82);
+      font-size: 0.74rem;
+    }
+    .strand-card.highlighted {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+    .strand-card.hidden-strand {
+      opacity: 0.45;
+    }
+
+    .strand-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      flex: 1;
+    }
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(120, 165, 232, 0.22);
+      background: rgba(10, 16, 28, 0.7);
+      color: var(--muted);
+      font-size: 0.68rem;
+      cursor: pointer;
+    }
+    .mini-btn:hover { color: var(--text); border-color: var(--border-hi); }
+
+    @media (max-width: 720px) {
+      .phase-hud {
+        top: auto;
+        bottom: 16px;
+        right: 12px;
+        width: 220px;
+        display: none;
+      }
+      .strands-row { grid-template-columns: 1fr; }
+      .badge-cpp { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <header class="topbar">
+    <div class="top-group">
+      <a class="glass-pill" href="./index.html" title="Back to Video &amp; Verification Showcase">
+        <span>← Showcase</span>
+      </a>
+      <div class="title-pill">
+        <span class="title-main">Stationary Electron · 4π (720°) Belt Trick</span>
+        <span class="title-sub">Drag to orbit · Scroll to zoom · Right-drag to pan</span>
+      </div>
+    </div>
+    <div class="top-group">
+      <span class="badge-cpp" id="cpp-badge">
+        <span class="dot-ok"></span>
+        <span>C++ Verified · min s_inter / d = 1.7039</span>
+      </span>
+      <a class="glass-pill" href="https://github.com/MrCreonLevit/schiller-strand-conjecture" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <aside class="phase-hud" aria-live="polite">
+    <div class="hud-row">
+      <div>
+        <div class="hud-kicker">SU(2) Core Rotation</div>
+        <div class="hud-angle" id="hud-theta">0.0°</div>
+        <div class="hud-rad" id="hud-rad">θ = 0.00π · Cycle 1/2 (Winding)</div>
+      </div>
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-label="Spinor phase dial">
+        <circle cx="32" cy="32" r="27" fill="rgba(7,12,22,0.85)" stroke="rgba(120,165,232,0.32)" stroke-width="2" />
+        <circle cx="32" cy="32" r="19" fill="none" stroke="rgba(120,165,232,0.16)" stroke-dasharray="3 3" stroke-width="1.2" />
+        <line x1="32" y1="32" x2="32" y2="8" id="dial-core-hand" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="32" y1="32" x2="32" y2="12" id="dial-spinor-hand" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" />
+        <circle cx="32" cy="32" r="3.2" fill="#eef4ff" />
+      </svg>
+    </div>
+    <div class="hud-spinor-bar">
+      <span>Spinor sign <code>cos(θ/2)</code></span>
+      <span class="spinor-chip" id="hud-spinor">+1.000 (+1)</span>
+    </div>
+    <div class="hud-hint" id="hud-regime">360° → −1 spinor flip · 720° → +1 untangled</div>
+  </aside>
+
+  <section class="dock" id="control-dock">
+    <div class="dock-header">
+      <span class="dock-title">Interactive 3D Controls</span>
+      <div class="btn-row">
+        <button class="btn btn-mono" id="btn-toggle-sphere" title="Toggle outer boundary sphere (R = 14.0)">Sphere: On</button>
+        <button class="btn" id="btn-collapse">Hide Controls</button>
+      </div>
+    </div>
+
+    <div class="dock-body">
+      <div class="scrubber-row">
+        <div class="scrubber-meta">
+          <span>0° (0)</span>
+          <span>180° (π)</span>
+          <span style="color:#fde68a;">360° (2π, −1)</span>
+          <span>540° (3π)</span>
+          <span style="color:#a7f3d0;">720° (4π, +1)</span>
+        </div>
+        <input id="phase-scrubber" type="range" min="0" max="720" step="0.5" value="0" aria-label="Rotation angle in degrees">
+      </div>
+
+      <div class="btn-row" style="justify-content: space-between;">
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-play">Pause</button>
+          <button class="btn" id="btn-reverse" title="Reverse animation direction">⇄ Forward</button>
+        </div>
+        <div class="btn-row" id="speed-group">
+          <span class="section-lbl">Speed</span>
+          <button class="btn btn-mono" data-speed="0.25">0.25×</button>
+          <button class="btn btn-mono" data-speed="0.5">0.5×</button>
+          <button class="btn btn-mono active" data-speed="1">1×</button>
+          <button class="btn btn-mono" data-speed="2">2×</button>
+        </div>
+      </div>
+
+      <div class="btn-row" id="camera-presets">
+        <span class="section-lbl">Camera</span>
+        <button class="btn active" data-preset="hero">3/4 Hero</button>
+        <button class="btn" data-preset="top">Top (Spin Axis)</button>
+        <button class="btn" data-preset="side">Side Profile</button>
+        <button class="btn" data-preset="core">Core Close-Up</button>
+        <button class="btn" id="btn-reset-cam">Reset</button>
+      </div>
+
+      <div class="strands-row" id="strand-toggles"></div>
+    </div>
+  </section>
+
+  <script type="module">
+    import { DATASET } from './data/stationary-4pi.js';
+    import { BeltTrickViewer } from './js/belt-trick-viewer.js';
+
+    const canvas = document.getElementById('viewport');
+    const hudTheta = document.getElementById('hud-theta');
+    const hudRad = document.getElementById('hud-rad');
+    const hudSpinor = document.getElementById('hud-spinor');
+    const hudRegime = document.getElementById('hud-regime');
+    const dialCore = document.getElementById('dial-core-hand');
+    const dialSpinor = document.getElementById('dial-spinor-hand');
+    const scrubber = document.getElementById('phase-scrubber');
+
+    const btnPlay = document.getElementById('btn-play');
+    const btnReverse = document.getElementById('btn-reverse');
+    const btnSphere = document.getElementById('btn-toggle-sphere');
+    const btnCollapse = document.getElementById('btn-collapse');
+    const dock = document.getElementById('control-dock');
+    const strandContainer = document.getElementById('strand-toggles');
+
+    let scrubbing = false;
+
+    function updateHud(info) {
+      hudTheta.textContent = `${info.thetaDeg.toFixed(1)}°`;
+      const halfLabel = info.thetaDeg < 360.0 ? 'First 360° (Winding)' : 'Second 360° (Unwinding)';
+      hudRad.textContent = `θ = ${info.thetaPi.toFixed(2)}π · ${halfLabel}`;
+
+      const s = info.spinorSign;
+      const signTag = s >= 0 ? '+1' : '−1';
+      hudSpinor.textContent = `${s >= 0 ? '+' : ''}${s.toFixed(3)} (${signTag})`;
+      hudSpinor.classList.toggle('neg', s < 0);
+
+      if (Math.abs(info.thetaDeg - 360.0) < 18.0) {
+        hudRegime.textContent = '360° (2π): spinor flipped to −1, tethers maximally wound';
+      } else if (info.thetaDeg > 702.0 || info.thetaDeg < 18.0) {
+        hudRegime.textContent = '720° (4π): spinor restored to +1, tethers untangled';
+      } else {
+        hudRegime.textContent = 'Continuous SU(2) homotopy · zero strand crossings';
+      }
+
+      // Update SVG dial hands (core hand = theta, spinor hand = theta / 2)
+      const coreRad = info.thetaRad;
+      const spinorRad = 0.5 * info.thetaRad;
+      dialCore.setAttribute('x2', (32 + 23 * Math.sin(coreRad)).toFixed(2));
+      dialCore.setAttribute('y2', (32 - 23 * Math.cos(coreRad)).toFixed(2));
+      dialSpinor.setAttribute('x2', (32 + 19 * Math.sin(spinorRad)).toFixed(2));
+      dialSpinor.setAttribute('y2', (32 - 19 * Math.cos(spinorRad)).toFixed(2));
+
+      if (!scrubbing) {
+        scrubber.value = info.thetaDeg.toFixed(1);
+      }
+    }
+
+    const viewer = new BeltTrickViewer(canvas, DATASET, {
+      onFrameUpdate: updateHud,
+    });
+
+    window.__beltViewer = viewer;
+
+    // Scrubber interactions
+    scrubber.addEventListener('pointerdown', () => { scrubbing = true; });
+    window.addEventListener('pointerup', () => { scrubbing = false; });
+    scrubber.addEventListener('input', () => {
+      const deg = parseFloat(scrubber.value);
+      viewer.setPlaying(false);
+      btnPlay.textContent = 'Play';
+      viewer.applyPhase(deg / DATASET.totalAngleDeg);
+    });
+
+    // Play / Pause
+    function togglePlay() {
+      const next = !viewer.playing;
+      viewer.setPlaying(next);
+      btnPlay.textContent = next ? 'Pause' : 'Play';
+    }
+    btnPlay.addEventListener('click', togglePlay);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    // Reverse toggle
+    btnReverse.addEventListener('click', () => {
+      const next = !viewer.reversed;
+      viewer.setReversed(next);
+      btnReverse.classList.toggle('active', next);
+      btnReverse.textContent = next ? '⇄ Reverse' : '⇄ Forward';
+    });
+
+    // Speed buttons
+    document.querySelectorAll('#speed-group button[data-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sp = parseFloat(btn.dataset.speed);
+        viewer.setSpeed(sp);
+        document.querySelectorAll('#speed-group button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Camera preset buttons
+    document.querySelectorAll('#camera-presets button[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.preset;
+        viewer.setCameraPreset(preset, true);
+        document.querySelectorAll('#camera-presets button[data-preset]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      viewer.setCameraPreset('hero', true);
+      document.querySelectorAll('#camera-presets button[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === 'hero');
+      });
+    });
+
+    // Sphere toggle
+    btnSphere.addEventListener('click', () => {
+      const next = !viewer.showSphere;
+      viewer.setSphereVisible(next);
+      btnSphere.textContent = next ? 'Sphere: On' : 'Sphere: Off';
+      btnSphere.classList.toggle('active', !next);
+    });
+
+    // Collapse controls
+    btnCollapse.addEventListener('click', () => {
+      const collapsed = dock.classList.toggle('collapsed');
+      btnCollapse.textContent = collapsed ? 'Controls' : 'Hide Controls';
+    });
+
+    // Strand visibility & highlight toggles
+    let activeHighlight = null;
+    const strandCards = [];
+    DATASET.strands.forEach((st, idx) => {
+      const card = document.createElement('div');
+      card.className = 'strand-card';
+
+      const nameBtn = document.createElement('span');
+      nameBtn.className = 'strand-name';
+      nameBtn.title = 'Click to highlight/isolate this strand';
+      nameBtn.innerHTML = `<span class="swatch" style="background:${st.color}"></span><span>${st.short}</span>`;
+
+      const visBtn = document.createElement('button');
+      visBtn.className = 'mini-btn';
+      visBtn.textContent = 'Hide';
+      visBtn.title = 'Toggle strand visibility';
+
+      nameBtn.addEventListener('click', () => {
+        activeHighlight = activeHighlight === idx ? null : idx;
+        viewer.setHighlightedStrand(activeHighlight);
+        strandCards.forEach((c, i) => c.classList.toggle('highlighted', activeHighlight === i));
+      });
+
+      visBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextVis = !viewer.strandVisible[idx];
+        viewer.setStrandVisible(idx, nextVis);
+        visBtn.textContent = nextVis ? 'Hide' : 'Show';
+        card.classList.toggle('hidden-strand', !nextVis);
+      });
+
+      card.appendChild(nameBtn);
+      card.appendChild(visBtn);
+      strandContainer.appendChild(card);
+      strandCards.push(card);
+    });
+  </script>
+</body>
+</html>
