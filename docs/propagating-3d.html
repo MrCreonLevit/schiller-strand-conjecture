@@ -417,6 +417,58 @@
       .badge-cpp { display: none; }
       .strands-row { grid-template-columns: 1fr; }
     }
+
+    .embed-only { display: none; }
+    .hud-cpp-embed {
+      display: none;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(120, 165, 232, 0.16);
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      color: #a7f3d0;
+    }
+
+    body.embed-mode .topbar { display: none; }
+    body.embed-mode .embed-only { display: inline-flex; }
+    body.embed-mode .hud-cpp-embed { display: flex; align-items: center; gap: 6px; }
+    body.embed-mode .phase-hud {
+      display: flex !important;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      width: auto;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    body.embed-mode .phase-hud .hud-kicker,
+    body.embed-mode .phase-hud svg,
+    body.embed-mode .phase-hud .hud-pos-bar span:first-child { display: none; }
+    body.embed-mode .phase-hud .hud-angle { font-size: 0.94rem; display: inline; margin-right: 6px; }
+    body.embed-mode .phase-hud .hud-rad { font-size: 0.69rem; display: inline; margin-top: 0; }
+    body.embed-mode .phase-hud .hud-pos-bar { margin-top: 0; padding-top: 0; border-top: none; font-size: 0.72rem; }
+    body.embed-mode .hud-cpp-embed {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+      font-size: 0.67rem;
+      white-space: nowrap;
+    }
+    body.embed-mode .dock {
+      left: 10px;
+      bottom: 10px;
+      width: min(460px, calc(100vw - 20px));
+      border-radius: 12px;
+    }
+    body.embed-mode .dock.collapsed { width: auto; }
+    body.embed-mode .dock.collapsed .dock-title,
+    body.embed-mode .dock.collapsed #btn-toggle-sphere,
+    body.embed-mode .dock.collapsed #btn-toggle-wave { display: none; }
   </style>
 </head>
 <body>
@@ -463,12 +515,15 @@
       <span>Spinor sign <code>cos(θ/2)</code></span>
       <span class="spinor-chip" id="hud-spinor">+1.000 (+1)</span>
     </div>
+    <div class="hud-cpp-embed"><span class="dot-ok"></span><span>C++ min s/d = 1.7480 · Δx = 30.0</span></div>
   </aside>
 
   <section class="dock" id="control-dock">
     <div class="dock-header">
       <span class="dock-title">2× Propagating Controls</span>
       <div class="btn-row">
+        <button class="btn btn-primary embed-only" id="btn-embed-play">Pause</button>
+        <button class="btn embed-only" id="btn-embed-cam">Follow Core</button>
         <button class="btn btn-mono" id="btn-toggle-sphere" title="Toggle outer lab boundary sphere (R_lab = 46.0)">Sphere: On</button>
         <button class="btn btn-mono" id="btn-toggle-wave" title="Toggle 3D de Broglie phase wave">Wave: On</button>
         <button class="btn" id="btn-collapse">Hide Controls</button>
@@ -534,12 +589,21 @@
     const scrubber = document.getElementById('phase-scrubber');
 
     const btnPlay = document.getElementById('btn-play');
+    const btnEmbedPlay = document.getElementById('btn-embed-play');
+    const btnEmbedCam = document.getElementById('btn-embed-cam');
     const btnReverse = document.getElementById('btn-reverse');
     const btnSphere = document.getElementById('btn-toggle-sphere');
     const btnWave = document.getElementById('btn-toggle-wave');
     const btnCollapse = document.getElementById('btn-collapse');
     const dock = document.getElementById('control-dock');
     const strandContainer = document.getElementById('strand-toggles');
+
+    const isEmbed = new URLSearchParams(window.location.search).get('embed') === '1';
+    if (isEmbed) {
+      document.body.classList.add('embed-mode');
+      dock.classList.add('collapsed');
+      btnCollapse.textContent = 'Controls';
+    }
 
     let scrubbing = false;
 
@@ -572,7 +636,18 @@
     const viewer = new BeltTrickViewer(canvas, TRAJECTORY_DATA, {
       onFrameUpdate: updateHud,
     });
+    if (isEmbed) {
+      viewer.camera.position.set(0.0, 38.0, 178.0);
+      viewer.controls.target.set(0.0, -5.0, 0.0);
+      viewer.controls.update();
+    }
     window.__beltViewer = viewer;
+
+    function syncPlayButtons(playing) {
+      const label = playing ? 'Pause' : 'Play';
+      btnPlay.textContent = label;
+      btnEmbedPlay.textContent = label;
+    }
 
     function syncCameraUi(activePreset, isFollow) {
       document.querySelectorAll('#camera-mode-toggle button').forEach((b) => {
@@ -581,6 +656,8 @@
       document.querySelectorAll('#camera-presets button[data-preset]').forEach((b) => {
         b.classList.toggle('active', b.dataset.preset === activePreset);
       });
+      btnEmbedCam.textContent = isFollow ? 'Wide Lab' : 'Follow Core';
+      btnEmbedCam.classList.toggle('active', isFollow);
     }
 
     // Scrubber interactions
@@ -589,7 +666,7 @@
     scrubber.addEventListener('input', () => {
       const deg = parseFloat(scrubber.value);
       viewer.setPlaying(false);
-      btnPlay.textContent = 'Play';
+      syncPlayButtons(false);
       viewer.applyPhase(deg / viewer.dataset.totalAngleDeg);
     });
 
@@ -597,9 +674,15 @@
     function togglePlay() {
       const next = !viewer.playing;
       viewer.setPlaying(next);
-      btnPlay.textContent = next ? 'Pause' : 'Play';
+      syncPlayButtons(next);
     }
     btnPlay.addEventListener('click', togglePlay);
+    btnEmbedPlay.addEventListener('click', togglePlay);
+    btnEmbedCam.addEventListener('click', () => {
+      const nextFollow = !viewer.followCore;
+      viewer.setFollowCore(nextFollow, true);
+      syncCameraUi(nextFollow ? 'follow' : 'wide', nextFollow);
+    });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
         e.preventDefault();

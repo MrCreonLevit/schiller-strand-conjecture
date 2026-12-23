@@ -171,7 +171,7 @@
 
     .card-title {
       margin: 0 0 4px;
-      font-size: 1.22rem;
+      font-size: 1.12rem;
       font-weight: 700;
     }
 
@@ -192,6 +192,29 @@
       background: #05080e;
       border: 1px solid rgba(118, 160, 228, 0.20);
       margin-bottom: 14px;
+    }
+
+    .embed-wrap {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #060a12;
+      border: 1px solid rgba(118, 160, 228, 0.26);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+      margin-bottom: 14px;
+    }
+
+    .embed-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    @media (max-width: 640px) {
+      .embed-wrap { height: 420px; }
     }
 
     video {
@@ -423,57 +446,48 @@
   <div class="container">
     <header class="hero">
       <div class="badge-row">
-        <span class="badge"><span class="dot dot-cobalt"></span><span class="dot dot-amber"></span><span class="dot dot-coral"></span> 3-Strand Chiral Electron (|Δ(−1)| = 3)</span>
-        <span class="badge"><span class="dot dot-cyan"></span> SU(2) Spin-1/2 · 4π Belt-Trick Homotopy</span>
-        <span class="badge"><span class="dot dot-emerald"></span> 300-Frame C++ Collision-Free Verified</span>
+        <span class="badge"><span class="dot dot-cobalt"></span><span class="dot dot-amber"></span><span class="dot dot-emerald"></span> 3-Strand Chiral Electron (|Δ(−1)| = 3)</span>
+        <span class="badge"><span class="dot dot-cyan"></span> Live Three.js PBR WebGL · SU(2) 4π &amp; 16π</span>
+        <span class="badge"><span class="dot dot-emerald"></span> Exact C++ Collision-Free Verified</span>
       </div>
-      <h1>Dirac Belt Trick: Chiral 3-Strand Electron Animations</h1>
+      <h1>Dirac Belt Trick: Interactive 3D Chiral Electron Showcase</h1>
       <p class="hero-sub">
-        Physically based Blender Cycles 3D visualizations of Christoph Schiller's 3-strand, 6-tether octahedral electron tangle
-        undergoing continuous SU(2) spin-1/2 rotation without self-intersection—both as a stationary 720° (4π) seamless loop and
-        coupled to forward spatial propagation with its trailing de Broglie spinor phase wave.
+        Interactive Three.js WebGL visualizations and studio-lit Blender Cycles animations of Christoph Schiller's 3-strand, 6-tether octahedral electron tangle undergoing continuous SU(2) spin-1/2 homotopy without self-intersection—both as a stationary 720° (4π) loop and propagating 2× distance (Δx = 30.0, 4 × 720° = 16π) with a synchronized 3D de Broglie spinor wave.
       </p>
       <div class="nav-actions">
-        <a class="btn btn-primary" href="./stationary-3d.html">Interactive 3D: Stationary (4π)</a>
-        <a class="btn btn-primary" href="./propagating-3d.html">Interactive 3D: Propagating 2× (16π, Δx=30)</a>
+        <a class="btn btn-primary" href="./stationary-3d.html">Fullscreen 3D: Stationary (4π)</a>
+        <a class="btn btn-primary" href="./propagating-3d.html">Fullscreen 3D: Propagating 2× (16π, Δx=30)</a>
         <a class="btn" href="https://github.com/MrCreonLevit/schiller-strand-conjecture">GitHub Repository</a>
         <a class="btn" href="https://github.com/MrCreonLevit/schiller-strand-conjecture/blob/main/report/schiller-strand-alpha-report.pdf">Technical Report (PDF)</a>
         <a class="btn" href="https://github.com/MrCreonLevit/schiller-strand-conjecture/blob/main/METHODOLOGY.md">Methodology</a>
         <a class="btn" href="https://github.com/MrCreonLevit/schiller-strand-conjecture/blob/main/scripts/render_belt_trick.py">Blender Render Script</a>
       </div>
       <div class="strand-legend">
-        <span class="legend-item"><span class="dot dot-cobalt"></span> Strand 1 (−x → +x tether pair)</span>
-        <span class="legend-item"><span class="dot dot-amber"></span> Strand 2 (−y → +y tether pair)</span>
-        <span class="legend-item"><span class="dot dot-coral"></span> Strand 3 (−z → +z tether pair)</span>
-        <span class="legend-item"><span class="dot dot-cyan"></span> Trailing de Broglie wave &amp; Feynman phase arrow</span>
+        <span class="legend-item"><span class="dot dot-cobalt"></span> Strand 1 (−x → +x)</span>
+        <span class="legend-item"><span class="dot dot-amber"></span> Strand 2 (−y → +y)</span>
+        <span class="legend-item"><span class="dot dot-emerald"></span> Strand 3 (−z → +z, WebGL) / <span class="dot dot-coral"></span> (Cycles MP4)</span>
+        <span class="legend-item"><span class="dot dot-cyan"></span> Synchronized de Broglie wave &amp; spinor phase</span>
       </div>
     </header>
 
+    <h2 class="section-title" style="margin-top:0;">Interactive 3D WebGL Viewers</h2>
+    <p class="section-lead">
+      Drag to orbit, scroll to zoom, scrub rotation angle θ and spinor sign cos(θ/2), or toggle individual strands directly below.
+    </p>
     <section class="video-grid">
       <article class="card">
         <div class="card-header">
           <div>
-            <div class="card-kicker">Animation 1 · Stationary Spin-1/2</div>
+            <div class="card-kicker">Interactive 3D · Animation 1 (Stationary 4π)</div>
             <h2 class="card-title">Full 720° (4π) Seamless Belt-Trick Loop</h2>
           </div>
-          <a class="btn btn-primary" href="./stationary-3d.html" style="padding:7px 12px; font-size:0.80rem; white-space:nowrap;">Interactive 3D →</a>
+          <a class="btn btn-primary" href="./stationary-3d.html" style="padding:7px 12px; font-size:0.80rem; white-space:nowrap;">Open Fullscreen 3D Viewer</a>
         </div>
-        <div class="video-wrap">
-          <video id="vid-stat" controls autoplay loop muted playsinline preload="metadata" poster="./media/belt-trick/preview-stationary.png">
-            <source src="./media/belt-trick/electron-belt-trick-stationary.mp4" type="video/mp4">
-          </video>
-        </div>
-        <div class="player-bar">
-          <div class="speed-group" data-target="vid-stat">
-            <span>Speed:</span>
-            <button class="pill-btn" data-rate="0.5">0.5×</button>
-            <button class="pill-btn active" data-rate="1">1×</button>
-            <button class="pill-btn" data-rate="1.5">1.5×</button>
-          </div>
-          <a class="pill-btn" href="./media/belt-trick/electron-belt-trick-stationary.mp4" download>Download MP4 (720p)</a>
+        <div class="embed-wrap">
+          <iframe src="./stationary-3d.html?embed=1" loading="eager" title="Interactive 3D Stationary 4π Electron Belt Trick Viewer" allow="fullscreen"></iframe>
         </div>
         <p class="card-desc">
-          The chiral 3-crossing electron core (C₃ axis n̂ = (1,1,1)/√3 vertical) rotates rigidly by 4π while its 6 octahedral tethers remain pinned to the boundary sphere (R = 14.0). During the first 360° (spinor +1 → −1), the tethers wind around the core; during the second 360° (spinor −1 → +1), the radial-shell homotopy sweeps the tethers back into the exact initial configuration.
+          The chiral 3-crossing electron core (C₃ axis vertical) rotates rigidly by 4π while its 6 octahedral tethers remain pinned at R = 14.0 (d = 0.88). The first 360° winds the tethers (spinor +1 → −1); the second 360° sweeps them back to the exact starting state (+1).
         </p>
         <div class="metrics-grid">
           <div class="metric">
@@ -494,10 +508,71 @@
       <article class="card">
         <div class="card-header">
           <div>
-            <div class="card-kicker">Animation 2 · Propagating Electron</div>
-            <h2 class="card-title">2 × 720° (8π) Video · 2× Distance 16π 3D WebGL</h2>
+            <div class="card-kicker">Interactive 3D · Animation 2 (Propagating 2× · 16π)</div>
+            <h2 class="card-title">4 × 720° (16π) + 2× Translation (Δx = 30.0)</h2>
           </div>
-          <a class="btn btn-primary" href="./propagating-3d.html" style="padding:7px 12px; font-size:0.80rem; white-space:nowrap;">Interactive 3D (2×) →</a>
+          <a class="btn btn-primary" href="./propagating-3d.html" style="padding:7px 12px; font-size:0.80rem; white-space:nowrap;">Open Fullscreen 3D Viewer</a>
+        </div>
+        <div class="embed-wrap">
+          <iframe src="./propagating-3d.html?embed=1" loading="eager" title="Interactive 3D Propagating 2x 16π Electron Belt Trick Viewer" allow="fullscreen"></iframe>
+        </div>
+        <p class="card-desc">
+          Couples four complete 720° belt-trick cycles (16π = 2880° core rotation) to doubled +x translation (Δx = 30.0, x = −15 → +15) inside a fixed octahedral lab sphere (R_lab = 46.0, d = 0.85), synchronized with a 4-wavelength 3D de Broglie phase wave.
+        </p>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Min Inter-Strand / d (480×240)</div>
+            <div class="metric-val">1.7480×</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Min Non-Adj Intra / d</div>
+            <div class="metric-val">2.1616×</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Min R_curv / d</div>
+            <div class="metric-val">1.0791×</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <h2 class="section-title">Pre-rendered Blender Cycles Videos &amp; Contact Sheets</h2>
+    <p class="section-lead">
+      Studio-lit 1280×720 @ 30 fps H.264 Cycles renders and 2×3 keyframe contact sheets. Note: the pre-rendered propagating Cycles MP4 shows the earlier 2 × 720° (8π, Δx = 15.0, R_lab = 26.0) render, while the live interactive 3D viewer above runs the updated 2×-distance 16π (Δx = 30.0, R_lab = 46.0) trajectory.
+    </p>
+    <section class="video-grid">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-kicker">Cycles MP4 · Stationary Spin-1/2</div>
+            <h2 class="card-title">Full 720° (4π) Seamless Belt-Trick Loop</h2>
+          </div>
+        </div>
+        <div class="video-wrap">
+          <video id="vid-stat" controls autoplay loop muted playsinline preload="metadata" poster="./media/belt-trick/preview-stationary.png">
+            <source src="./media/belt-trick/electron-belt-trick-stationary.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="player-bar">
+          <div class="speed-group" data-target="vid-stat">
+            <span>Speed:</span>
+            <button class="pill-btn" data-rate="0.5">0.5×</button>
+            <button class="pill-btn active" data-rate="1">1×</button>
+            <button class="pill-btn" data-rate="1.5">1.5×</button>
+          </div>
+          <a class="pill-btn" href="./media/belt-trick/electron-belt-trick-stationary.mp4" download>Download MP4 (720p)</a>
+        </div>
+        <p class="card-desc">
+          Pre-rendered Blender 4.0 Cycles PBR video of the stationary 4π homotopy (R = 14.0, d = 0.88; min s_inter / d = 1.7039).
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-kicker">Cycles MP4 · Propagating (8π, Δx = 15.0)</div>
+            <h2 class="card-title">Earlier 2 × 720° (8π) Cycles Render</h2>
+          </div>
         </div>
         <div class="video-wrap">
           <video id="vid-prop" controls autoplay loop muted playsinline preload="metadata" poster="./media/belt-trick/preview-propagating.png">
@@ -514,22 +589,8 @@
           <a class="pill-btn" href="./media/belt-trick/electron-belt-trick-propagating.mp4" download>Download MP4 (720p)</a>
         </div>
         <p class="card-desc">
-          Couples two complete 720° belt-trick cycles (8π = 1440° core rotation) to smooth +x translation (Δx = 15.0) inside a fixed distant octahedral lab frame (R_lab = 26.0). Each 4π topological belt-trick cycle advances the spinor quantum phase φ = θ/2 by 2π, tracing two complete de Broglie wavelengths along the foreground phase rail.
+          Earlier Cycles MP4 (R_lab = 26.0, Δx = 15.0, min s_inter / d = 1.4403); use the interactive 3D WebGL viewer above for the updated 2×-distance 16π (Δx = 30.0) trajectory.
         </p>
-        <div class="metrics-grid">
-          <div class="metric">
-            <div class="metric-label">Min Inter-Strand / d</div>
-            <div class="metric-val">1.4403×</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Min Non-Adj Intra / d</div>
-            <div class="metric-val">2.0876×</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Min R_curv / d</div>
-            <div class="metric-val">0.6036×</div>
-          </div>
-        </div>
       </article>
     </section>
 
@@ -551,58 +612,61 @@ n = cos(α)·sin(φ)</div>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;">300-Frame C++ Verification Summary</h3>
+        <h3 style="margin-top:0;">C++ Verification Summary</h3>
         <p class="card-desc">
-          Exact segment–segment centerline separation computed via <code>pairwise_distance_matrix_cpp</code> across every rendered CubicSpline frame (required: <code>min_sep / d ≥ 1.05</code>):
+          Exact segment–segment centerline separation computed via <code>pairwise_distance_matrix_cpp</code> across every CubicSpline frame (required: <code>min_sep / d ≥ 1.05</code>):
         </p>
         <table>
           <thead>
             <tr>
               <th>Metric</th>
-              <th>Stationary</th>
-              <th>Propagating</th>
+              <th>Stationary (4π)</th>
+              <th>Propagating 2× (16π WebGL)</th>
+              <th>Cycles MP4 (8π)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Frames / FPS / Res</td>
-              <td class="mono">300 / 30 / 720p</td>
-              <td class="mono">300 / 30 / 720p</td>
+              <td>Frames / Travel</td>
+              <td class="mono">300 / Δx = 0</td>
+              <td class="mono">480×240 / Δx = 30.0</td>
+              <td class="mono">300 / Δx = 15.0</td>
             </tr>
             <tr>
               <td>Tube diameter <code>d</code></td>
-              <td class="mono">0.88 (32 radial)</td>
-              <td class="mono">0.85 (32 radial)</td>
+              <td class="mono">0.88 (R = 14)</td>
+              <td class="mono">0.85 (R_lab = 46)</td>
+              <td class="mono">0.85 (R_lab = 26)</td>
             </tr>
             <tr>
               <td>Min inter-strand / <code>d</code></td>
-              <td class="pass">1.7039 (f=171)</td>
-              <td class="pass">1.4403 (f=290)</td>
+              <td class="pass">1.7039</td>
+              <td class="pass">1.7480</td>
+              <td class="pass">1.4403</td>
             </tr>
             <tr>
               <td>Min intra-strand / <code>d</code></td>
               <td class="pass">2.2858</td>
+              <td class="pass">2.1616</td>
               <td class="pass">2.0876</td>
             </tr>
             <tr>
               <td>Min <code>R_curv / d</code></td>
               <td class="pass">0.9005 (&gt; 0.5)</td>
+              <td class="pass">1.0791 (&gt; 0.5)</td>
               <td class="pass">0.6036 (&gt; 0.5)</td>
             </tr>
             <tr>
               <td>Self-intersections</td>
-              <td class="pass">0 / 300 frames</td>
-              <td class="pass">0 / 300 frames</td>
+              <td class="pass">0 frames</td>
+              <td class="pass">0 frames</td>
+              <td class="pass">0 frames</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <h2 class="section-title">Keyframe Contact Sheets (Click to Enlarge)</h2>
-    <p class="section-lead">
-      Six-panel 2×3 contact sheets captured directly from the rendered 1280×720 Cycles frames. Click either sheet to inspect crossings, shading, and HUD readouts at full resolution.
-    </p>
     <section class="sheet-grid">
       <div class="card">
         <img class="sheet-thumb" src="./media/belt-trick/preview-stationary.png" alt="Stationary belt trick 2x3 contact sheet at 0, 120, 240, 360, 480, 600 degrees" data-caption="Stationary 720° Belt Trick — Keyframes at θ = 0°, 120°, 240°, 360°, 480°, 600°">
@@ -614,7 +678,7 @@ n = cos(α)·sin(φ)</div>
       <div class="card">
         <img class="sheet-thumb" src="./media/belt-trick/preview-propagating.png" alt="Propagating belt trick 2x3 contact sheet spanning 2x720 degree translation" data-caption="Propagating Electron — 2 × 720° (8π) Belt Trick Coupled to +x Translation">
         <div class="sheet-caption">
-          <span>Propagating: 0° → 1440° across +x translation</span>
+          <span>Propagating (8π Cycles): 0° → 1440° across +x translation</span>
           <a href="./media/belt-trick/preview-propagating.png" target="_blank" rel="noopener">Open PNG</a>
         </div>
       </div>

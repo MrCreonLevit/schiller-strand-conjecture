@@ -408,6 +408,58 @@
       .strands-row { grid-template-columns: 1fr; }
       .badge-cpp { display: none; }
     }
+
+    .embed-only { display: none; }
+    .hud-cpp-embed {
+      display: none;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(120, 165, 232, 0.16);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: #a7f3d0;
+    }
+
+    body.embed-mode .topbar { display: none; }
+    body.embed-mode .embed-only { display: inline-flex; }
+    body.embed-mode .hud-cpp-embed { display: flex; align-items: center; gap: 6px; }
+    body.embed-mode .phase-hud {
+      display: flex !important;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      width: auto;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    body.embed-mode .phase-hud .hud-kicker,
+    body.embed-mode .phase-hud svg,
+    body.embed-mode .phase-hud .hud-hint,
+    body.embed-mode .phase-hud .hud-spinor-bar span:first-child { display: none; }
+    body.embed-mode .phase-hud .hud-row { gap: 8px; }
+    body.embed-mode .phase-hud .hud-angle { font-size: 0.96rem; display: inline; margin-right: 6px; }
+    body.embed-mode .phase-hud .hud-rad { font-size: 0.70rem; display: inline; margin-top: 0; }
+    body.embed-mode .phase-hud .hud-spinor-bar { margin-top: 0; padding-top: 0; border-top: none; }
+    body.embed-mode .hud-cpp-embed {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+      font-size: 0.68rem;
+      white-space: nowrap;
+    }
+    body.embed-mode .dock {
+      left: 10px;
+      bottom: 10px;
+      width: min(440px, calc(100vw - 20px));
+      border-radius: 12px;
+    }
+    body.embed-mode .dock.collapsed { width: auto; }
+    body.embed-mode .dock.collapsed .dock-title,
+    body.embed-mode .dock.collapsed #btn-toggle-sphere { display: none; }
   </style>
 </head>
 <body>
@@ -454,12 +506,15 @@
       <span class="spinor-chip" id="hud-spinor">+1.000 (+1)</span>
     </div>
     <div class="hud-hint" id="hud-regime">360° → −1 spinor flip · 720° → +1 untangled</div>
+    <div class="hud-cpp-embed"><span class="dot-ok"></span><span>C++ min s_inter / d = 1.7039</span></div>
   </aside>
 
   <section class="dock" id="control-dock">
     <div class="dock-header">
       <span class="dock-title">Interactive 3D Controls</span>
       <div class="btn-row">
+        <button class="btn btn-primary embed-only" id="btn-embed-play">Pause</button>
+        <button class="btn embed-only" id="btn-embed-cam">Top View</button>
         <button class="btn btn-mono" id="btn-toggle-sphere" title="Toggle outer boundary sphere (R = 14.0)">Sphere: On</button>
         <button class="btn" id="btn-collapse">Hide Controls</button>
       </div>
@@ -518,11 +573,20 @@
     const scrubber = document.getElementById('phase-scrubber');
 
     const btnPlay = document.getElementById('btn-play');
+    const btnEmbedPlay = document.getElementById('btn-embed-play');
+    const btnEmbedCam = document.getElementById('btn-embed-cam');
     const btnReverse = document.getElementById('btn-reverse');
     const btnSphere = document.getElementById('btn-toggle-sphere');
     const btnCollapse = document.getElementById('btn-collapse');
     const dock = document.getElementById('control-dock');
     const strandContainer = document.getElementById('strand-toggles');
+
+    const isEmbed = new URLSearchParams(window.location.search).get('embed') === '1';
+    if (isEmbed) {
+      document.body.classList.add('embed-mode');
+      dock.classList.add('collapsed');
+      btnCollapse.textContent = 'Controls';
+    }
 
     let scrubbing = false;
 
@@ -561,7 +625,19 @@
       onFrameUpdate: updateHud,
     });
 
+    if (isEmbed) {
+      viewer.camera.position.set(39.0, 24.5, 55.0);
+      viewer.controls.target.set(0.0, 0.0, 0.0);
+      viewer.controls.update();
+    }
+
     window.__beltViewer = viewer;
+
+    function syncPlayButtons(playing) {
+      const label = playing ? 'Pause' : 'Play';
+      btnPlay.textContent = label;
+      btnEmbedPlay.textContent = label;
+    }
 
     // Scrubber interactions
     scrubber.addEventListener('pointerdown', () => { scrubbing = true; });
@@ -569,7 +645,7 @@
     scrubber.addEventListener('input', () => {
       const deg = parseFloat(scrubber.value);
       viewer.setPlaying(false);
-      btnPlay.textContent = 'Play';
+      syncPlayButtons(false);
       viewer.applyPhase(deg / DATASET.totalAngleDeg);
     });
 
@@ -577,9 +653,22 @@
     function togglePlay() {
       const next = !viewer.playing;
       viewer.setPlaying(next);
-      btnPlay.textContent = next ? 'Pause' : 'Play';
+      syncPlayButtons(next);
     }
     btnPlay.addEventListener('click', togglePlay);
+    btnEmbedPlay.addEventListener('click', togglePlay);
+
+    let embedTopMode = false;
+    btnEmbedCam.addEventListener('click', () => {
+      embedTopMode = !embedTopMode;
+      const preset = embedTopMode ? 'top' : 'hero';
+      viewer.setCameraPreset(preset, true);
+      btnEmbedCam.textContent = embedTopMode ? '3/4 Hero' : 'Top View';
+      btnEmbedCam.classList.toggle('active', embedTopMode);
+      document.querySelectorAll('#camera-presets button[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === preset);
+      });
+    });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
         e.preventDefault();
