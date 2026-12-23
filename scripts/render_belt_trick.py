@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
-"""Reproducible Blender Cycles PBR renderer & verifier for Schiller's 3-strand chiral electron belt trick.
+"""Reproducible Blender Cycles PBR renderer, C++ verifier & web-trajectory exporter
+for Schiller's 3-strand chiral electron Dirac belt trick.
 
-Generates two studio-lit 3D animations with exact zero-self-intersection verification:
+Supports:
   1. Stationary spin-1/2 electron (720 deg / 4*pi seamless loop via SU(2) concentric-shell homotopy)
-  2. Propagating electron (2 x 720 deg / 8*pi rotation coupled to +x translation + de Broglie wave)
+  2. Propagating electron (default 2x distance: dx = 30.0 over 4 x 720 deg = 16*pi, R_lab = 46.0)
 
 Usage:
-  # Full production render (1280x720 @ 30 fps, 300 frames each, MP4 + contact sheets + GIFs):
-  python3 scripts/render_belt_trick.py --mode all --quality production
-
-  # Fast preview render:
-  python3 scripts/render_belt_trick.py --mode all --quality preview
-
   # Non-Blender geometry, topology, and C++ clearance verification only:
-  python3 scripts/render_belt_trick.py --mode all --verify-only
+  python3 render_belt_trick.py --mode propagating --verify-only
+
+  # Export compact Int16 web trajectory (.json + ES module .js) with C++ verification:
+  python3 render_belt_trick.py --mode propagating --verify-only --frames 192 --web-samples 144 \\
+      --dense-verify-frames 480 --export-web-data ./
+
+  # Full production render (1280x720 @ 30 fps, MP4 + contact sheets + GIFs):
+  python3 render_belt_trick.py --mode all --quality production
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import json
 import math
 import os
 import shutil
@@ -27,12 +31,12 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
+if (ROOT / "strand_sim").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 QUALITY_PRESETS = {
@@ -169,7 +173,7 @@ def generate_stationary_frames(
     r_core: float = 2.4,
     R_outer: float = 13.4,
     spline_samples: int = 240,
-) -> Dict[str, object]:
+) -> Dict[str, Any]:
     base = build_base_electron(R=R, d_tight=1.50, slack=1.16, a=0.85)
     n_hat = np.array([1.0, 1.0, 1.0]) / math.sqrt(3.0)
     m_hat = np.array([1.0, -1.0, 0.0]) / math.sqrt(2.0)
@@ -241,15 +245,22 @@ def generate_stationary_frames(
 def generate_propagating_frames(
     n_frames: int = 300,
     R_tight: float = 10.5,
-    R_lab: float = 26.0,
+    R_lab: float = 46.0,
     tube_d: float = 0.85,
     r_core: float = 2.3,
-    R_shell: float = 10.0,
-    x_travel: float = 15.0,
-    spline_samples: int = 280,
-) -> Dict[str, object]:
+    R_shell: float = 14.5,
+    x_travel: float = 30.0,
+    cycles: float = 4.0,
+    spline_samples: int = 240,
+) -> Dict[str, Any]:
+    if R_lab <= R_shell + 0.5 * abs(x_travel):
+        raise ValueError(
+            f"R_lab ({R_lab}) must exceed R_shell + 0.5*x_travel ({R_shell + 0.5 * abs(x_travel)}) "
+            "so the core stays cleanly inside the outer lab sphere at both endpoints."
+        )
+
     base_core = build_base_electron(R=R_tight, d_tight=1.50, slack=1.16, a=0.85)
-    n_ext = 60
+    n_ext = max(60, int(round(2.1 * R_lab)))
     ext_list = []
     for s in range(3):
         p0 = base_core[s, 0]
@@ -278,15 +289,19 @@ def generate_propagating_frames(
 
     frames = np.empty((n_frames, 3, spline_samples, 3), dtype=np.float64)
     core_xs = np.empty(n_frames, dtype=np.float64)
+    theta_rad = np.empty(n_frames, dtype=np.float64)
     min_inter_ratio = 1e9
     min_intra_ratio = 1e9
     min_rcurv_ratio = 1e9
     worst_frame = 0
     x_start = -0.5 * x_travel
+    total_phi = 2.0 * math.pi * cycles
+    total_theta = 4.0 * math.pi * cycles
 
     for f in range(n_frames):
         t = f / float(max(1, n_frames - 1))
-        phi = 4.0 * math.pi * t
+        phi = total_phi * t
+        theta_rad[f] = total_theta * t
         one_minus_cos = 1.0 - math.cos(phi)
         w = 1.0 - (cos_a ** 2) * one_minus_cos
         m = sin_a * cos_a * one_minus_cos
@@ -302,7 +317,7 @@ def generate_propagating_frames(
         pts_world = pts_local @ rot_to_world
         core_center_world = np.array([xc, 0.0, 0.0], dtype=np.float64)
         pts_smooth = smooth_tethers_safe(
-            pts_world, core_center_world, r_core + 0.3, tube_d, n_iters=24, alpha=0.35, min_clearance_d=1.30
+            pts_world, core_center_world, r_core + 0.3, tube_d, n_iters=32, alpha=0.35, min_clearance_d=1.35
         )
 
         sp = np.empty((3, spline_samples, 3), dtype=np.float64)
@@ -320,6 +335,8 @@ def generate_propagating_frames(
     if min_inter_ratio < 1.05:
         raise RuntimeError(f"Propagating clearance violation: {min_inter_ratio:.4f} < 1.05")
 
+    max_frame_step = float(np.max(np.linalg.norm(np.diff(frames, axis=0), axis=-1))) if n_frames > 1 else 0.0
+
     anchors_local = np.array([
         [-R_lab, 0, 0], [R_lab, 0, 0],
         [0, -R_lab, 0], [0, R_lab, 0],
@@ -330,14 +347,138 @@ def generate_propagating_frames(
     return {
         "frames": frames,
         "core_xs": core_xs,
+        "theta_rad": theta_rad,
         "anchors": anchors_world,
         "R_lab": R_lab,
+        "R_shell": R_shell,
+        "R_tight": R_tight,
+        "x_travel": x_travel,
+        "cycles": cycles,
         "tube_d": tube_d,
         "min_inter_ratio": min_inter_ratio,
         "min_intra_ratio": min_intra_ratio,
         "min_rcurv_ratio": min_rcurv_ratio,
         "worst_frame": worst_frame,
+        "max_frame_step": max_frame_step,
     }
+
+
+def export_propagating_web_data(
+    res: Dict[str, Any],
+    export_dir: Path,
+    dense_summary: Optional[Dict[str, Any]] = None,
+) -> Tuple[Path, Path]:
+    """Quantize verified CubicSpline frames to Int16 and write .json + ES module .js."""
+    frames = res["frames"]
+    tube_d = float(res["tube_d"])
+    n_frames, n_strands, n_samples, n_dims = frames.shape
+    if n_strands != 3 or n_dims != 3:
+        raise ValueError(f"Expected (F, 3, S, 3) frames, got {frames.shape}")
+
+    max_abs = float(np.max(np.abs(frames)))
+    scale = max_abs / 32767.0
+    q = np.clip(np.round(frames / scale), -32767, 32767).astype("<i2")
+    deq = q.astype(np.float64) * scale
+    quant_err = float(np.max(np.abs(deq - frames)))
+
+    deq_min_inter = 1e9
+    deq_min_intra = 1e9
+    deq_worst = 0
+    for f in range(n_frames):
+        mi, ma = frame_pairwise_clearances(deq[f], tube_d)
+        if mi < deq_min_inter:
+            deq_min_inter = mi
+            deq_worst = f
+        deq_min_intra = min(deq_min_intra, ma)
+
+    if deq_min_inter < 1.25:
+        raise RuntimeError(f"Quantized min_inter/d violation: {deq_min_inter:.4f} < 1.25")
+    if deq_min_intra < 1.80:
+        raise RuntimeError(f"Quantized min_intra/d violation: {deq_min_intra:.4f} < 1.80")
+    if float(res["min_rcurv_ratio"]) < 0.55:
+        raise RuntimeError(f"Curvature violation: {res['min_rcurv_ratio']:.4f} < 0.55")
+
+    deq_max_step = float(np.max(np.linalg.norm(np.diff(deq, axis=0), axis=-1))) if n_frames > 1 else 0.0
+    b64_str = base64.b64encode(np.ascontiguousarray(q, dtype="<i2").tobytes(order="C")).decode("ascii")
+
+    cycles_val = int(res["cycles"]) if abs(float(res["cycles"]) - round(float(res["cycles"]))) < 1e-9 else float(res["cycles"])
+    x_travel = float(res["x_travel"])
+    verification: Dict[str, Any] = {
+        "min_inter_d": round(deq_min_inter, 6),
+        "min_intra_d": round(deq_min_intra, 6),
+        "min_rcurv_d": round(float(res["min_rcurv_ratio"]), 6),
+        "worst_frame": int(deq_worst),
+        "raw_min_inter_d": round(float(res["min_inter_ratio"]), 6),
+        "raw_min_intra_d": round(float(res["min_intra_ratio"]), 6),
+        "max_frame_step": round(deq_max_step, 6),
+        "quantized_max_abs_err": round(quant_err, 6),
+    }
+    if dense_summary is not None:
+        verification["dense_verification"] = dense_summary
+
+    payload: Dict[str, Any] = {
+        "mode": "propagating",
+        "d": tube_d,
+        "R_lab": float(res["R_lab"]),
+        "R_shell": float(res["R_shell"]),
+        "R_tight": float(res["R_tight"]),
+        "dx": x_travel,
+        "x_start": -0.5 * x_travel,
+        "x_end": 0.5 * x_travel,
+        "cycles": cycles_val,
+        "total_angle_rad": 4.0 * math.pi * float(res["cycles"]),
+        "n_frames": int(n_frames),
+        "n_samples": int(n_samples),
+        "scale": scale,
+        "encoding": "int16-le-base64",
+        "shape": [int(n_frames), 3, int(n_samples), 3],
+        "verification": verification,
+        "anchors": [[round(float(v), 6) for v in row] for row in res["anchors"]],
+        "x_center": [round(float(v), 6) for v in res["core_xs"]],
+        "theta_rad": [round(float(v), 6) for v in res["theta_rad"]],
+        "strands_int16_b64": b64_str,
+    }
+
+    export_dir.mkdir(parents=True, exist_ok=True)
+    stem = f"propagating-2x-{int(round(4 * float(res['cycles'])))}pi" if abs(x_travel - 30.0) < 1e-6 else f"propagating-dx{x_travel:g}"
+    json_path = export_dir / f"{stem}.json"
+    js_path = export_dir / f"{stem}.js"
+
+    compact_json = json.dumps(payload, separators=(",", ":"))
+    json_path.write_text(compact_json, encoding="utf-8")
+
+    js_source = (
+        "// Auto-generated C++-verified propagating chiral electron belt-trick trajectory.\n"
+        f"export const TRAJECTORY_DATA = {compact_json};\n\n"
+        "export function decodeTrajectoryPoints(data = TRAJECTORY_DATA) {\n"
+        "  const b64 = data.strands_int16_b64;\n"
+        "  let bytes;\n"
+        "  if (typeof Buffer !== \"undefined\") {\n"
+        "    bytes = Buffer.from(b64, \"base64\");\n"
+        "  } else {\n"
+        "    const bin = atob(b64);\n"
+        "    bytes = new Uint8Array(bin.length);\n"
+        "    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);\n"
+        "  }\n"
+        "  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);\n"
+        "  const total = data.n_frames * 3 * data.n_samples * 3;\n"
+        "  const out = new Float32Array(total);\n"
+        "  const scale = data.scale;\n"
+        "  for (let i = 0; i < total; i++) {\n"
+        "    out[i] = view.getInt16(i * 2, true) * scale;\n"
+        "  }\n"
+        "  return out;\n"
+        "}\n\n"
+        "export function getFrameStrandPoints(decoded, frameIdx, strandIdx, data = TRAJECTORY_DATA) {\n"
+        "  const strideStrand = data.n_samples * 3;\n"
+        "  const strideFrame = 3 * strideStrand;\n"
+        "  const offset = frameIdx * strideFrame + strandIdx * strideStrand;\n"
+        "  return decoded.subarray(offset, offset + strideStrand);\n"
+        "}\n\n"
+        "export default TRAJECTORY_DATA;\n"
+    )
+    js_path.write_text(js_source, encoding="utf-8")
+    return json_path, js_path
 
 
 # ---------------------------------------------------------------------------
@@ -451,12 +592,16 @@ def composite_stationary_hud(raw_dir: Path, hud_dir: Path, n_frames: int) -> Non
         Image.alpha_composite(img.convert("RGBA"), overlay_small).convert("RGB").save(hud_dir / f"frame_{f:04d}.png")
 
 
-def composite_propagating_hud(raw_dir: Path, hud_dir: Path, n_frames: int) -> None:
+def composite_propagating_hud(
+    raw_dir: Path, hud_dir: Path, n_frames: int, cycles: float = 4.0, x_travel: float = 30.0
+) -> None:
     from PIL import Image, ImageDraw
 
     hud_dir.mkdir(parents=True, exist_ok=True)
     scale = 2
     fonts = _resolve_fonts(scale)
+    n_cyc_int = max(1, int(round(cycles)))
+    pi_mult = int(round(4 * cycles))
 
     for f in range(n_frames):
         img = Image.open(raw_dir / f"frame_{f:04d}.png")
@@ -465,27 +610,27 @@ def composite_propagating_hud(raw_dir: Path, hud_dir: Path, n_frames: int) -> No
         draw = ImageDraw.Draw(overlay)
 
         t = f / float(max(1, n_frames - 1))
-        theta_deg = 1440.0 * t
-        phi_deg = 720.0 * t
-        cycle_num = 1 if t < 0.5 else 2
+        theta_deg = 720.0 * cycles * t
+        phi_deg = 360.0 * cycles * t
+        cycle_num = min(n_cyc_int, int(t * cycles) + 1)
 
         pad = 22 * scale
         draw.rounded_rectangle(
-            [pad, pad, pad + 470 * scale, pad + 82 * scale],
+            [pad, pad, pad + 510 * scale, pad + 82 * scale],
             radius=12 * scale, fill=(10, 14, 24, 175), outline=(110, 150, 220, 75), width=2,
         )
         draw.text((pad + 18 * scale, pad + 13 * scale), "Belt-Trick Propagation: Chiral Electron", font=fonts["title"], fill=(238, 244, 255, 245))
-        draw.text((pad + 18 * scale, pad + 47 * scale), "2 × 720° (8π) core rotation coupled to +x translation", font=fonts["sub"], fill=(165, 188, 222, 220))
+        draw.text((pad + 18 * scale, pad + 47 * scale), f"{n_cyc_int} × 720° ({pi_mult}π) core rotation • Δx = {x_travel:g} translation", font=fonts["sub"], fill=(165, 188, 222, 220))
 
-        rw, rh = 415 * scale, 106 * scale
+        rw, rh = 435 * scale, 106 * scale
         rx, ry = w * scale - pad - rw, pad
         draw.rounded_rectangle(
             [rx, ry, rx + rw, ry + rh],
             radius=12 * scale, fill=(10, 14, 24, 180), outline=(110, 150, 220, 75), width=2,
         )
         draw.text((rx + 18 * scale, ry + 13 * scale), f"θ = {theta_deg:6.1f}°", font=fonts["mono"], fill=(248, 250, 255, 250))
-        draw.text((rx + 18 * scale, ry + 46 * scale), f"de Broglie phase φ = {phi_deg:5.1f}°  (Cycle {cycle_num}/2)", font=fonts["phase"], fill=(75, 232, 214, 245))
-        draw.text((rx + 18 * scale, ry + 73 * scale), "2λ_dB complete  •  6 fixed lab anchors", font=fonts["small"], fill=(170, 190, 218, 215))
+        draw.text((rx + 18 * scale, ry + 46 * scale), f"de Broglie phase φ = {phi_deg:6.1f}°  (Cycle {cycle_num}/{n_cyc_int})", font=fonts["phase"], fill=(75, 232, 214, 245))
+        draw.text((rx + 18 * scale, ry + 73 * scale), f"{n_cyc_int}λ_dB complete  •  6 fixed lab anchors", font=fonts["small"], fill=(170, 190, 218, 215))
 
         cx, cy = rx + rw - 44 * scale, ry + rh // 2
         r_d = 26 * scale
@@ -635,7 +780,7 @@ def _blender_render_entry(argv: List[str]) -> None:
         lobj.rotation_euler = (mathutils.Vector(target) - mathutils.Vector(location)).to_track_quat("-Z", "Y").to_euler()
 
     def setup_camera(location, target, lens):
-        cdata = bpy.data.cameras.new("Camera"); cdata.lens = lens; cdata.clip_end = 500.0
+        cdata = bpy.data.cameras.new("Camera"); cdata.lens = lens; cdata.clip_end = 800.0
         cobj = bpy.data.objects.new("Camera", cdata)
         bpy.context.collection.objects.link(cobj)
         cobj.location = location
@@ -781,7 +926,10 @@ def _blender_render_entry(argv: List[str]) -> None:
             bpy.ops.render.render(write_still=True)
     else:
         R_lab = float(data["R_lab"])
+        cycles = float(data["cycles"]) if "cycles" in data else 4.0
         core_xs = data["core_xs"]
+        scale_r = R_lab / 26.0
+
         sphere_mat = make_clean_fresnel_rim_mat("LabBoundarySphere", tint=(0.38, 0.64, 1.0, 1.0), center_alpha=0.0, rim_alpha=0.14, power=2.8)
         grid_mat = make_principled_mat("GridLine", (0.14, 0.22, 0.34, 1.0), roughness=0.5, emission_color=(0.18, 0.32, 0.52, 1.0), emission_strength=0.35)
         axis_mat = make_principled_mat("PropAxis", (0.28, 0.58, 0.88, 1.0), roughness=0.3, emission_color=(0.30, 0.68, 1.0, 1.0), emission_strength=0.75)
@@ -789,37 +937,39 @@ def _blender_render_entry(argv: List[str]) -> None:
         arrow_mat = make_principled_mat("PhaseArrow", (0.98, 0.80, 0.20, 1.0), roughness=0.18, emission_color=(0.98, 0.80, 0.20, 1.0), emission_strength=1.4)
         beacon_mat = make_principled_mat("Beacon", (0.50, 0.80, 0.98, 1.0), roughness=0.4, emission_color=(0.50, 0.80, 0.98, 1.0), emission_strength=0.55)
 
-        z_floor, x_half, y_half, step = -23.0, 32.0, 22.0, 4.0
+        z_floor = -R_lab - 2.0
+        x_half, y_half, step = max(32.0, 1.25 * R_lab), max(22.0, 0.85 * R_lab), 4.0 * max(1.0, round(scale_r))
         bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0.0, 0.0, z_floor - 0.06))
         fl = bpy.context.active_object; fl.scale = (x_half * 12.0, y_half * 12.0, 1.0); fl.data.materials.append(floor_mat)
         for x in np.arange(-x_half, x_half + 0.1, step):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.06, depth=2.0 * y_half, location=(float(x), 0.0, z_floor), rotation=(math.pi / 2, 0, 0))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.06 * scale_r, depth=2.0 * y_half, location=(float(x), 0.0, z_floor), rotation=(math.pi / 2, 0, 0))
             bpy.context.active_object.data.materials.append(grid_mat)
         for y in np.arange(-y_half, y_half + 0.1, step):
             is_ax = abs(y) < 1e-4
-            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.06 * (1.8 if is_ax else 1.0), depth=2.0 * x_half, location=(0.0, float(y), z_floor), rotation=(0, math.pi / 2, 0))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.06 * scale_r * (1.8 if is_ax else 1.0), depth=2.0 * x_half, location=(0.0, float(y), z_floor), rotation=(0, math.pi / 2, 0))
             bpy.context.active_object.data.materials.append(axis_mat if is_ax else grid_mat)
 
         bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=R_lab, location=(0, 0, 0))
         bpy.ops.object.shade_smooth(); bpy.context.active_object.data.materials.append(sphere_mat)
         for idx in range(6):
-            add_anchor_pin(f"LabAnchor_{idx}", anchors[idx], metal_mat, strand_mats[idx // 2], pin_radius=0.72, pin_len=1.5)
+            add_anchor_pin(f"LabAnchor_{idx}", anchors[idx], metal_mat, strand_mats[idx // 2], pin_radius=0.72 * scale_r, pin_len=1.5 * scale_r)
 
-        z_rail, y_rail = -20.8, -11.5
+        z_rail, y_rail = z_floor + 2.5, -0.45 * R_lab
         x_start, x_end = float(core_xs[0]), float(core_xs[-1])
         x_span = x_end - x_start
-        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.07, depth=x_span + 6.0, location=(0.0, y_rail, z_rail), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.08 * scale_r, depth=x_span + 6.0, location=(0.0, y_rail, z_rail), rotation=(0, math.pi / 2, 0))
         bpy.context.active_object.data.materials.append(grid_mat)
-        phase_arrow = create_phase_arrow_rig("DeBroglieArrow", 2.5, arrow_mat)
-        wave_pts_n = 180
+        phase_arrow = create_phase_arrow_rig("DeBroglieArrow", 2.5 * scale_r, arrow_mat)
+        wave_pts_n = 240
         wave_obj = create_tube_mesh_object("DeBroglieWaveTube", wave_pts_n, 16, wave_mat)
-        bpy.ops.mesh.primitive_torus_add(major_segments=32, minor_segments=10, major_radius=2.5, minor_radius=0.055, location=(x_start, y_rail, z_rail), rotation=(0, math.pi / 2, 0))
+        bpy.ops.mesh.primitive_torus_add(major_segments=32, minor_segments=10, major_radius=2.5 * scale_r, minor_radius=0.06 * scale_r, location=(x_start, y_rail, z_rail), rotation=(0, math.pi / 2, 0))
         phase_ring = bpy.context.active_object; phase_ring.data.materials.append(beacon_mat)
 
-        add_area_light("KeyLight", (-30.0, -38.0, 42.0), (0, 0, -2), energy=110000.0, size=26.0, color=(1.0, 0.96, 0.91))
-        add_area_light("RimLight", (20.0, 40.0, 30.0), (0, 0, 0), energy=80000.0, size=24.0, color=(0.56, 0.80, 1.0))
-        add_area_light("FillLight", (36.0, -30.0, -4.0), (0, 0, -2), energy=30000.0, size=30.0, color=(0.76, 0.84, 1.0))
-        setup_camera(location=(3.5, -96.0, 23.5), target=(0.0, -2.0, -2.0), lens=28.0)
+        e_scale = scale_r * scale_r
+        add_area_light("KeyLight", (-30.0 * scale_r, -38.0 * scale_r, 42.0 * scale_r), (0, 0, -2), energy=110000.0 * e_scale, size=26.0 * scale_r, color=(1.0, 0.96, 0.91))
+        add_area_light("RimLight", (20.0 * scale_r, 40.0 * scale_r, 30.0 * scale_r), (0, 0, 0), energy=80000.0 * e_scale, size=24.0 * scale_r, color=(0.56, 0.80, 1.0))
+        add_area_light("FillLight", (36.0 * scale_r, -30.0 * scale_r, -4.0 * scale_r), (0, 0, -2), energy=30000.0 * e_scale, size=30.0 * scale_r, color=(0.76, 0.84, 1.0))
+        setup_camera(location=(3.5 * scale_r, -96.0 * scale_r, 23.5 * scale_r), target=(0.0, -2.0 * scale_r, -2.0 * scale_r), lens=28.0)
 
         for f in range(frames.shape[0]):
             for s in range(3):
@@ -827,11 +977,11 @@ def _blender_render_entry(argv: List[str]) -> None:
             t = f / float(max(1, frames.shape[0] - 1))
             xc = float(core_xs[f])
             phase_arrow.location = (xc, y_rail, z_rail)
-            phase_arrow.rotation_euler = (4.0 * math.pi * t, 0.0, 0.0)
+            phase_arrow.rotation_euler = (2.0 * math.pi * cycles * t, 0.0, 0.0)
             phase_ring.location = (xc, y_rail, z_rail)
             xs = np.linspace(x_start, max(x_start + 0.08, xc), wave_pts_n)
-            phis = 4.0 * math.pi * ((xs - x_start) / x_span)
-            update_tube_mesh(wave_obj, np.column_stack([xs, y_rail + 2.0 * np.cos(phis), z_rail + 2.0 * np.sin(phis)]), 0.16, n_rad=16)
+            phis = 2.0 * math.pi * cycles * ((xs - x_start) / x_span)
+            update_tube_mesh(wave_obj, np.column_stack([xs, y_rail + 2.0 * scale_r * np.cos(phis), z_rail + 2.0 * scale_r * np.sin(phis)]), 0.16 * scale_r, n_rad=16)
             bpy.context.scene.render.filepath = os.path.join(args.raw_dir, f"frame_{f:04d}.png")
             bpy.ops.render.render(write_still=True)
 
@@ -868,13 +1018,76 @@ def run_pipeline(args: argparse.Namespace) -> None:
     try:
         for mode in modes:
             t0 = time.perf_counter()
-            print(f"\n=== [{mode}] Generating & verifying {n_frames} CubicSpline frames ===", flush=True)
-            res = generate_stationary_frames(n_frames=n_frames) if mode == "stationary" else generate_propagating_frames(n_frames=n_frames)
+            if mode == "stationary":
+                print(f"\n=== [{mode}] Generating & verifying {n_frames} CubicSpline frames ===", flush=True)
+                res = generate_stationary_frames(n_frames=n_frames)
+            else:
+                spline_samples = args.web_samples if args.export_web_data is not None else 240
+                print(
+                    f"\n=== [{mode}] Generating & verifying {n_frames} CubicSpline frames "
+                    f"(Δx={args.propagate_distance:g}, cycles={args.propagate_cycles:g}, "
+                    f"R_lab={args.r_lab:g}, R_shell={args.r_shell:g}, samples={spline_samples}) ===",
+                    flush=True,
+                )
+                res = generate_propagating_frames(
+                    n_frames=n_frames,
+                    R_lab=args.r_lab,
+                    R_shell=args.r_shell,
+                    x_travel=args.propagate_distance,
+                    cycles=args.propagate_cycles,
+                    spline_samples=spline_samples,
+                )
+
             print(
                 f"  Verified {mode}: min_inter/d = {res['min_inter_ratio']:.4f} (frame {res['worst_frame']}), "
                 f"min_intra/d = {res['min_intra_ratio']:.4f}, min_rcurv/d = {res['min_rcurv_ratio']:.4f}",
                 flush=True,
             )
+
+            if mode == "propagating" and args.export_web_data is not None:
+                dense_summary: Optional[Dict[str, Any]] = None
+                if args.dense_verify_frames > 0:
+                    print(
+                        f"=== [{mode}] Running dense C++ verification ({args.dense_verify_frames} frames × 240 spline samples) ===",
+                        flush=True,
+                    )
+                    dense_res = generate_propagating_frames(
+                        n_frames=args.dense_verify_frames,
+                        R_lab=args.r_lab,
+                        R_shell=args.r_shell,
+                        x_travel=args.propagate_distance,
+                        cycles=args.propagate_cycles,
+                        spline_samples=240,
+                    )
+                    dense_summary = {
+                        "n_frames": int(args.dense_verify_frames),
+                        "n_samples": 240,
+                        "min_inter_d": round(float(dense_res["min_inter_ratio"]), 6),
+                        "min_intra_d": round(float(dense_res["min_intra_ratio"]), 6),
+                        "min_rcurv_d": round(float(dense_res["min_rcurv_ratio"]), 6),
+                        "worst_frame": int(dense_res["worst_frame"]),
+                        "max_frame_step": round(float(dense_res["max_frame_step"]), 6),
+                    }
+                    print(
+                        f"  Dense {args.dense_verify_frames}×240 verified: "
+                        f"min_inter/d = {dense_summary['min_inter_d']:.4f} (frame {dense_summary['worst_frame']}), "
+                        f"min_intra/d = {dense_summary['min_intra_d']:.4f}, "
+                        f"min_rcurv/d = {dense_summary['min_rcurv_d']:.4f}",
+                        flush=True,
+                    )
+
+                export_dir = (
+                    (ROOT / "docs" / "data")
+                    if args.export_web_data == "__DEFAULT__"
+                    else Path(args.export_web_data).resolve()
+                )
+                json_path, js_path = export_propagating_web_data(res, export_dir, dense_summary=dense_summary)
+                print(
+                    f"  Exported web data: {json_path} ({json_path.stat().st_size:,} B), "
+                    f"{js_path} ({js_path.stat().st_size:,} B)",
+                    flush=True,
+                )
+
             if args.verify_only:
                 continue
 
@@ -883,7 +1096,9 @@ def run_pipeline(args: argparse.Namespace) -> None:
             hud_dir = mode_dir / "hud"
             mode_dir.mkdir(parents=True, exist_ok=True)
             npz_path = mode_dir / f"{mode}_traj.npz"
-            save_keys = ["frames", "anchors", "tube_d"] + (["R"] if mode == "stationary" else ["R_lab", "core_xs"])
+            save_keys = ["frames", "anchors", "tube_d"] + (
+                ["R"] if mode == "stationary" else ["R_lab", "core_xs", "cycles", "x_travel"]
+            )
             np.savez_compressed(npz_path, **{k: res[k] for k in save_keys})
 
             print(f"=== [{mode}] Rendering {n_frames} frames via Blender Cycles ({width}x{height}, {samples} spp) ===", flush=True)
@@ -902,7 +1117,10 @@ def run_pipeline(args: argparse.Namespace) -> None:
                 composite_stationary_hud(raw_dir, hud_dir, n_frames)
                 sheet_indices = [int(round(k * n_frames / 6.0)) for k in range(6)]
             else:
-                composite_propagating_hud(raw_dir, hud_dir, n_frames)
+                composite_propagating_hud(
+                    raw_dir, hud_dir, n_frames,
+                    cycles=args.propagate_cycles, x_travel=args.propagate_distance,
+                )
                 sheet_indices = [int(round(k * (n_frames - 1) / 5.0)) for k in range(6)]
 
             make_contact_sheet([hud_dir / f"frame_{i:04d}.png" for i in sheet_indices], out_dir / f"preview-{mode}.png")
@@ -932,6 +1150,19 @@ def main() -> None:
     parser.add_argument("--work-dir", type=Path, default=None, help="Optional persistent scratch folder (default: temporary dir).")
     parser.add_argument("--frames", type=int, default=None, help="Override frame count.")
     parser.add_argument("--samples", type=int, default=None, help="Override Cycles samples per pixel.")
+    parser.add_argument("--propagate-distance", type=float, default=30.0, help="Total x displacement in propagating mode (default: 30.0).")
+    parser.add_argument("--propagate-cycles", type=float, default=4.0, help="Number of 720-deg (4*pi) belt-trick cycles (default: 4.0).")
+    parser.add_argument("--r-lab", type=float, default=46.0, help="Outer fixed lab sphere radius for propagating mode (default: 46.0).")
+    parser.add_argument("--r-shell", type=float, default=14.5, help="Homotopy shell transition radius for propagating mode (default: 14.5).")
+    parser.add_argument("--web-samples", type=int, default=144, help="Spline sample points per strand when exporting web data (default: 144).")
+    parser.add_argument("--dense-verify-frames", type=int, default=0, help="Optional dense verification frame count (e.g. 480) during web export.")
+    parser.add_argument(
+        "--export-web-data",
+        nargs="?",
+        const="__DEFAULT__",
+        default=None,
+        help="Export compact quantized Int16 JSON + ES module JS trajectory (optional directory path).",
+    )
     parser.add_argument("--blender-bin", type=str, default=os.environ.get("BLENDER_BIN", "blender"))
     parser.add_argument("--ffmpeg-bin", type=str, default=os.environ.get("FFMPEG_BIN", "ffmpeg"))
     parser.add_argument("--verify-only", action="store_true", help="Only run geometry/topology/C++ clearance checks without Blender.")

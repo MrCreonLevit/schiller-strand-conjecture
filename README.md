@@ -22,18 +22,19 @@ Rather than introducing adjustable parameters to fit $\alpha^{-1} \approx 137.03
 
 ## 3D Animations: Electron Dirac Belt Trick
 
-**[Interactive HTML5 Video Showcase (GitHub Pages)](https://mrcreonlevit.github.io/schiller-strand-conjecture/)** · **[Interactive 3D WebGL Viewer: Stationary 4π Belt Trick](https://mrcreonlevit.github.io/schiller-strand-conjecture/stationary-3d.html)**
+**[Interactive HTML5 Video Showcase (GitHub Pages)](https://mrcreonlevit.github.io/schiller-strand-conjecture/)** · **[3D WebGL: Stationary 4π](https://mrcreonlevit.github.io/schiller-strand-conjecture/stationary-3d.html)** · **[3D WebGL: Propagating 2× (Δx = 30.0, 4 × 720° = 16π)](https://mrcreonlevit.github.io/schiller-strand-conjecture/propagating-3d.html)**
 
-Studio-lit Blender 4.0 Cycles PBR visualizations and an interactive Three.js WebGL viewer of Schiller's tightened, $C_3$-symmetrized 3-strand, 6-tether chiral electron ($|\Delta(-1)| = 3$, crossing signs $[-1,-1,-1]$) undergoing continuous $\mathrm{SU}(2)$ spin-$1/2$ belt-trick homotopy with strictly zero self-intersection:
+Studio-lit Blender 4.0 Cycles PBR visualizations and interactive Three.js WebGL viewers of Schiller's tightened, $C_3$-symmetrized 3-strand, 6-tether chiral electron ($|\Delta(-1)| = 3$, crossing signs $[-1,-1,-1]$) undergoing continuous $\mathrm{SU}(2)$ spin-$1/2$ belt-trick homotopy with strictly zero self-intersection:
 
-| Stationary Spin-$1/2$ Electron ($720^\circ / 4\pi$ Seamless Loop) | Propagating Electron ($2 \times 720^\circ / 8\pi$ + Translation & de Broglie Phase) |
+| Stationary Spin-$1/2$ Electron ($720^\circ / 4\pi$ Seamless Loop) | Propagating Electron ($2\times$ Travel $\Delta x = 30.0$, $4 \times 720^\circ = 16\pi$ WebGL + 8π Video) |
 | :---: | :---: |
 | ![Stationary Electron Belt Trick](docs/media/belt-trick/electron-belt-trick-stationary-preview.gif) | ![Propagating Electron Belt Trick](docs/media/belt-trick/electron-belt-trick-propagating-preview.gif) |
-| [**Interactive 3D WebGL Viewer**](https://mrcreonlevit.github.io/schiller-strand-conjecture/stationary-3d.html) · [Full 720p MP4](docs/media/belt-trick/electron-belt-trick-stationary.mp4) · [2×3 Contact Sheet (0°–600°)](docs/media/belt-trick/preview-stationary.png) | [Full 720p MP4](docs/media/belt-trick/electron-belt-trick-propagating.mp4) · [2×3 Contact Sheet](docs/media/belt-trick/preview-propagating.png) |
+| [**Interactive 3D WebGL Viewer (4π)**](https://mrcreonlevit.github.io/schiller-strand-conjecture/stationary-3d.html) · [Full 720p MP4](docs/media/belt-trick/electron-belt-trick-stationary.mp4) · [2×3 Contact Sheet (0°–600°)](docs/media/belt-trick/preview-stationary.png) | [**Interactive 3D WebGL Viewer (2×, 16π)**](https://mrcreonlevit.github.io/schiller-strand-conjecture/propagating-3d.html) · [Full 720p MP4](docs/media/belt-trick/electron-belt-trick-propagating.mp4) · [2×3 Contact Sheet](docs/media/belt-trick/preview-propagating.png) |
 
-- **Collision-Free Homotopy & Numerical Verification (All 300 Rendered Frames):** Using `strand_sim`'s exact C++ segment–segment centerline check (`pairwise_distance_matrix_cpp`) on `CubicSpline`-interpolated centerlines (32 radial tube segments):
-  - **Stationary ($d = 0.88$, $R = 14.0$):** $\min s_{\text{inter}} / d = \mathbf{1.7039}$ (worst at frame 171), $\min s_{\text{intra, non-adj}} / d = \mathbf{2.2858}$, $\min R_{\text{curv}} / d = \mathbf{0.9005} > 0.5$.
-  - **Propagating ($d = 0.85$, $R_{\text{lab}} = 26.0$, $\Delta x = 15.0$):** $\min s_{\text{inter}} / d = \mathbf{1.4403}$ (worst at frame 290), $\min s_{\text{intra, non-adj}} / d = \mathbf{2.0876}$, $\min R_{\text{curv}} / d = \mathbf{0.6036} > 0.5$.
+- **Collision-Free Homotopy & Numerical Verification:** Using `strand_sim`'s exact C++ segment–segment centerline check (`pairwise_distance_matrix_cpp`) on `CubicSpline`-interpolated centerlines (32 radial tube segments):
+  - **Stationary ($d = 0.88$, $R = 14.0$, 300 frames):** $\min s_{\text{inter}} / d = \mathbf{1.7039}$ (worst at frame 171), $\min s_{\text{intra, non-adj}} / d = \mathbf{2.2858}$, $\min R_{\text{curv}} / d = \mathbf{0.9005} > 0.5$.
+  - **Propagating 2× WebGL ($d = 0.85$, $R_{\text{lab}} = 46.0$, $\Delta x = 30.0$, $4 \times 720^\circ = 16\pi$, 480×240 dense):** $\min s_{\text{inter}} / d = \mathbf{1.7480}$, $\min s_{\text{intra, non-adj}} / d = \mathbf{2.1616}$, $\min R_{\text{curv}} / d = \mathbf{1.0791} > 0.5$ (`1.7152` on exported 192×144 Int16 keyframes).
+  - **Propagating Video ($d = 0.85$, $R_{\text{lab}} = 26.0$, $\Delta x = 15.0$, 300 frames):** $\min s_{\text{inter}} / d = \mathbf{1.4403}$ (worst at frame 290), $\min s_{\text{intra, non-adj}} / d = \mathbf{2.0876}$, $\min R_{\text{curv}} / d = \mathbf{0.6036} > 0.5$.
 - **Reproduce:** With `blender` ($\ge 4.0$), `ffmpeg`, and `cpp/libstrand_sim.so` built, run:
 
 ```bash
@@ -144,8 +145,11 @@ Both scripts support `--plots-only` (when full `.npz` arrays are present in `res
 │   ├── .nojekyll
 │   ├── index.html                         # Dark-studio HTML5 video page & clearance verification summary
 │   ├── stationary-3d.html                 # Interactive 3D Three.js WebGL viewer (stationary 4π belt trick)
+│   ├── propagating-3d.html                # Interactive 3D Three.js WebGL viewer (2× propagating 16π, Δx=30)
 │   ├── js/belt-trick-viewer.js            # Reusable studio-lit Three.js PBR tube-homotopy viewer engine
-│   ├── data/stationary-4pi.js             # Quantized Int16 C++-verified 4π trajectory ES module
+│   ├── data/
+│   │   ├── stationary-4pi.js              # Quantized Int16 C++-verified 4π trajectory ES module
+│   │   └── propagating-2x-16pi.js         # Quantized Int16 C++-verified 2× propagating 16π trajectory
 │   ├── vendor/three/                      # Pinned self-contained Three.js ES modules (no CDN dependencies)
 │   └── media/belt-trick/
 │       ├── electron-belt-trick-stationary.mp4
